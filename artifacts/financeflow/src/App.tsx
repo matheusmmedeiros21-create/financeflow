@@ -102,208 +102,9 @@ const EMPTY_FORM = {
   notas: '',
 }
 
+import { AGENDA_DATA, type AgendaEntry, type AgendaItem } from './agendaData'
+
 type Tab = 'vencidos' | 'avencer' | 'solicitado' | 'vencimentos' | 'historico' | 'calendario'
-
-interface AgendaEntry {
-  date: string
-  qty: number
-  vencido: number
-  valor: number
-  pago: number
-  saldo: number
-}
-
-const AGENDA_DATA: Record<string, AgendaEntry> = {
-  '2026-04-21': { date: '2026-04-21', qty: 1,  vencido: 2587.81,  valor: 2587.81,   pago: 0, saldo: 2587.81   },
-  '2026-05-01': { date: '2026-05-01', qty: 1,  vencido: 2587.81,  valor: 2587.81,   pago: 0, saldo: 2587.81   },
-  '2026-05-11': { date: '2026-05-11', qty: 1,  vencido: 2587.81,  valor: 2587.81,   pago: 0, saldo: 2587.81   },
-  '2026-05-21': { date: '2026-05-21', qty: 2,  vencido: 4237.81,  valor: 4237.81,   pago: 0, saldo: 4237.81   },
-  '2026-05-28': { date: '2026-05-28', qty: 1,  vencido: 803.00,   valor: 803.00,    pago: 0, saldo: 803.00    },
-  '2026-06-03': { date: '2026-06-03', qty: 10, vencido: 4040.38,  valor: 4040.38,   pago: 0, saldo: 4040.38   },
-  '2026-06-04': { date: '2026-06-04', qty: 17, vencido: 54222.14, valor: 54222.14,  pago: 0, saldo: 54222.14  },
-  '2026-06-05': { date: '2026-06-05', qty: 27, vencido: 0,        valor: 55251.95,  pago: 0, saldo: 55251.95  },
-  '2026-06-06': { date: '2026-06-06', qty: 6,  vencido: 0,        valor: 28919.90,  pago: 0, saldo: 28919.90  },
-  '2026-06-07': { date: '2026-06-07', qty: 6,  vencido: 0,        valor: 9587.68,   pago: 0, saldo: 9587.68   },
-  '2026-06-08': { date: '2026-06-08', qty: 30, vencido: 0,        valor: 74500.90,  pago: 0, saldo: 74500.90  },
-  '2026-06-09': { date: '2026-06-09', qty: 16, vencido: 0,        valor: 34128.05,  pago: 0, saldo: 34128.05  },
-  '2026-06-10': { date: '2026-06-10', qty: 32, vencido: 0,        valor: 81597.79,  pago: 0, saldo: 81597.79  },
-  '2026-06-11': { date: '2026-06-11', qty: 15, vencido: 0,        valor: 48604.97,  pago: 0, saldo: 48604.97  },
-  '2026-06-12': { date: '2026-06-12', qty: 21, vencido: 0,        valor: 43784.51,  pago: 0, saldo: 43784.51  },
-  '2026-06-13': { date: '2026-06-13', qty: 6,  vencido: 0,        valor: 27585.51,  pago: 0, saldo: 27585.51  },
-  '2026-06-14': { date: '2026-06-14', qty: 11, vencido: 0,        valor: 36758.64,  pago: 0, saldo: 36758.64  },
-  '2026-06-15': { date: '2026-06-15', qty: 24, vencido: 0,        valor: 77032.53,  pago: 0, saldo: 77032.53  },
-  '2026-06-16': { date: '2026-06-16', qty: 12, vencido: 0,        valor: 32227.45,  pago: 0, saldo: 32227.45  },
-  '2026-06-17': { date: '2026-06-17', qty: 20, vencido: 0,        valor: 43795.27,  pago: 0, saldo: 43795.27  },
-  '2026-06-18': { date: '2026-06-18', qty: 14, vencido: 0,        valor: 58127.26,  pago: 0, saldo: 58127.26  },
-  '2026-06-19': { date: '2026-06-19', qty: 23, vencido: 0,        valor: 55345.89,  pago: 0, saldo: 55345.89  },
-  '2026-06-20': { date: '2026-06-20', qty: 4,  vencido: 0,        valor: 16238.71,  pago: 0, saldo: 16238.71  },
-  '2026-06-21': { date: '2026-06-21', qty: 8,  vencido: 0,        valor: 15902.42,  pago: 0, saldo: 15902.42  },
-  '2026-06-22': { date: '2026-06-22', qty: 19, vencido: 0,        valor: 55343.84,  pago: 0, saldo: 55343.84  },
-  '2026-06-23': { date: '2026-06-23', qty: 13, vencido: 0,        valor: 35354.96,  pago: 0, saldo: 35354.96  },
-  '2026-06-24': { date: '2026-06-24', qty: 24, vencido: 0,        valor: 65133.29,  pago: 0, saldo: 65133.29  },
-  '2026-06-25': { date: '2026-06-25', qty: 25, vencido: 0,        valor: 83279.48,  pago: 0, saldo: 83279.48  },
-  '2026-06-26': { date: '2026-06-26', qty: 22, vencido: 0,        valor: 46613.83,  pago: 0, saldo: 46613.83  },
-  '2026-06-27': { date: '2026-06-27', qty: 10, vencido: 0,        valor: 22377.88,  pago: 0, saldo: 22377.88  },
-  '2026-06-28': { date: '2026-06-28', qty: 6,  vencido: 0,        valor: 11104.90,  pago: 0, saldo: 11104.90  },
-  '2026-06-29': { date: '2026-06-29', qty: 20, vencido: 0,        valor: 47578.21,  pago: 0, saldo: 47578.21  },
-  '2026-06-30': { date: '2026-06-30', qty: 15, vencido: 0,        valor: 31789.14,  pago: 0, saldo: 31789.14  },
-  '2026-07-01': { date: '2026-07-01', qty: 15, vencido: 0,        valor: 37279.91,  pago: 0, saldo: 37279.91  },
-  '2026-07-02': { date: '2026-07-02', qty: 11, vencido: 0,        valor: 28974.06,  pago: 0, saldo: 28974.06  },
-  '2026-07-03': { date: '2026-07-03', qty: 8,  vencido: 0,        valor: 12248.46,  pago: 0, saldo: 12248.46  },
-  '2026-07-04': { date: '2026-07-04', qty: 3,  vencido: 0,        valor: 7628.80,   pago: 0, saldo: 7628.80   },
-  '2026-07-05': { date: '2026-07-05', qty: 8,  vencido: 0,        valor: 18074.93,  pago: 0, saldo: 18074.93  },
-  '2026-07-06': { date: '2026-07-06', qty: 12, vencido: 0,        valor: 44567.99,  pago: 0, saldo: 44567.99  },
-  '2026-07-07': { date: '2026-07-07', qty: 12, vencido: 0,        valor: 23039.84,  pago: 0, saldo: 23039.84  },
-  '2026-07-08': { date: '2026-07-08', qty: 18, vencido: 0,        valor: 59971.14,  pago: 0, saldo: 59971.14  },
-  '2026-07-09': { date: '2026-07-09', qty: 6,  vencido: 0,        valor: 20436.07,  pago: 0, saldo: 20436.07  },
-  '2026-07-10': { date: '2026-07-10', qty: 21, vencido: 0,        valor: 51301.22,  pago: 0, saldo: 51301.22  },
-  '2026-07-11': { date: '2026-07-11', qty: 5,  vencido: 0,        valor: 10934.07,  pago: 0, saldo: 10934.07  },
-  '2026-07-12': { date: '2026-07-12', qty: 3,  vencido: 0,        valor: 6975.37,   pago: 0, saldo: 6975.37   },
-  '2026-07-13': { date: '2026-07-13', qty: 15, vencido: 0,        valor: 62323.28,  pago: 0, saldo: 62323.28  },
-  '2026-07-14': { date: '2026-07-14', qty: 13, vencido: 0,        valor: 29486.97,  pago: 0, saldo: 29486.97  },
-  '2026-07-15': { date: '2026-07-15', qty: 17, vencido: 0,        valor: 63238.40,  pago: 0, saldo: 63238.40  },
-  '2026-07-16': { date: '2026-07-16', qty: 10, vencido: 0,        valor: 24858.54,  pago: 0, saldo: 24858.54  },
-  '2026-07-17': { date: '2026-07-17', qty: 11, vencido: 0,        valor: 18207.45,  pago: 0, saldo: 18207.45  },
-  '2026-07-18': { date: '2026-07-18', qty: 4,  vencido: 0,        valor: 26716.46,  pago: 0, saldo: 26716.46  },
-  '2026-07-19': { date: '2026-07-19', qty: 10, vencido: 0,        valor: 32776.53,  pago: 0, saldo: 32776.53  },
-  '2026-07-20': { date: '2026-07-20', qty: 7,  vencido: 0,        valor: 20398.64,  pago: 0, saldo: 20398.64  },
-  '2026-07-21': { date: '2026-07-21', qty: 10, vencido: 0,        valor: 24334.70,  pago: 0, saldo: 24334.70  },
-  '2026-07-22': { date: '2026-07-22', qty: 17, vencido: 0,        valor: 55683.97,  pago: 0, saldo: 55683.97  },
-  '2026-07-23': { date: '2026-07-23', qty: 4,  vencido: 0,        valor: 10457.24,  pago: 0, saldo: 10457.24  },
-  '2026-07-24': { date: '2026-07-24', qty: 11, vencido: 0,        valor: 17988.22,  pago: 0, saldo: 17988.22  },
-  '2026-07-25': { date: '2026-07-25', qty: 11, vencido: 0,        valor: 45893.42,  pago: 0, saldo: 45893.42  },
-  '2026-07-26': { date: '2026-07-26', qty: 6,  vencido: 0,        valor: 9688.98,   pago: 0, saldo: 9688.98   },
-  '2026-07-27': { date: '2026-07-27', qty: 19, vencido: 0,        valor: 43335.22,  pago: 0, saldo: 43335.22  },
-  '2026-07-28': { date: '2026-07-28', qty: 9,  vencido: 0,        valor: 16263.43,  pago: 0, saldo: 16263.43  },
-  '2026-07-29': { date: '2026-07-29', qty: 8,  vencido: 0,        valor: 27642.49,  pago: 0, saldo: 27642.49  },
-  '2026-07-30': { date: '2026-07-30', qty: 13, vencido: 0,        valor: 29980.62,  pago: 0, saldo: 29980.62  },
-  '2026-07-31': { date: '2026-07-31', qty: 6,  vencido: 0,        valor: 9217.85,   pago: 0, saldo: 9217.85   },
-  '2026-08-01': { date: '2026-08-01', qty: 3,  vencido: 0,        valor: 3391.17,   pago: 0, saldo: 3391.17   },
-  '2026-08-02': { date: '2026-08-02', qty: 2,  vencido: 0,        valor: 4768.40,   pago: 0, saldo: 4768.40   },
-  '2026-08-03': { date: '2026-08-03', qty: 4,  vencido: 0,        valor: 7632.65,   pago: 0, saldo: 7632.65   },
-  '2026-08-04': { date: '2026-08-04', qty: 4,  vencido: 0,        valor: 16599.88,  pago: 0, saldo: 16599.88  },
-  '2026-08-05': { date: '2026-08-05', qty: 12, vencido: 0,        valor: 38883.94,  pago: 0, saldo: 38883.94  },
-  '2026-08-06': { date: '2026-08-06', qty: 8,  vencido: 0,        valor: 16059.10,  pago: 0, saldo: 16059.10  },
-  '2026-08-07': { date: '2026-08-07', qty: 9,  vencido: 0,        valor: 14344.45,  pago: 0, saldo: 14344.45  },
-  '2026-08-08': { date: '2026-08-08', qty: 1,  vencido: 0,        valor: 2675.10,   pago: 0, saldo: 2675.10   },
-  '2026-08-09': { date: '2026-08-09', qty: 7,  vencido: 0,        valor: 25127.95,  pago: 0, saldo: 25127.95  },
-  '2026-08-10': { date: '2026-08-10', qty: 14, vencido: 0,        valor: 34016.98,  pago: 0, saldo: 34016.98  },
-  '2026-08-11': { date: '2026-08-11', qty: 6,  vencido: 0,        valor: 13495.37,  pago: 0, saldo: 13495.37  },
-  '2026-08-12': { date: '2026-08-12', qty: 7,  vencido: 0,        valor: 36737.59,  pago: 0, saldo: 36737.59  },
-  '2026-08-13': { date: '2026-08-13', qty: 4,  vencido: 0,        valor: 11211.65,  pago: 0, saldo: 11211.65  },
-  '2026-08-14': { date: '2026-08-14', qty: 7,  vencido: 0,        valor: 19254.12,  pago: 0, saldo: 19254.12  },
-  '2026-08-15': { date: '2026-08-15', qty: 5,  vencido: 0,        valor: 8017.06,   pago: 0, saldo: 8017.06   },
-  '2026-08-16': { date: '2026-08-16', qty: 4,  vencido: 0,        valor: 7576.91,   pago: 0, saldo: 7576.91   },
-  '2026-08-17': { date: '2026-08-17', qty: 7,  vencido: 0,        valor: 33155.99,  pago: 0, saldo: 33155.99  },
-  '2026-08-18': { date: '2026-08-18', qty: 8,  vencido: 0,        valor: 35709.07,  pago: 0, saldo: 35709.07  },
-  '2026-08-19': { date: '2026-08-19', qty: 4,  vencido: 0,        valor: 8884.38,   pago: 0, saldo: 8884.38   },
-  '2026-08-20': { date: '2026-08-20', qty: 4,  vencido: 0,        valor: 7481.40,   pago: 0, saldo: 7481.40   },
-  '2026-08-21': { date: '2026-08-21', qty: 12, vencido: 0,        valor: 18451.58,  pago: 0, saldo: 18451.58  },
-  '2026-08-22': { date: '2026-08-22', qty: 3,  vencido: 0,        valor: 4699.98,   pago: 0, saldo: 4699.98   },
-  '2026-08-24': { date: '2026-08-24', qty: 17, vencido: 0,        valor: 50467.79,  pago: 0, saldo: 50467.79  },
-  '2026-08-25': { date: '2026-08-25', qty: 2,  vencido: 0,        valor: 4349.14,   pago: 0, saldo: 4349.14   },
-  '2026-08-26': { date: '2026-08-26', qty: 7,  vencido: 0,        valor: 18172.78,  pago: 0, saldo: 18172.78  },
-  '2026-08-27': { date: '2026-08-27', qty: 5,  vencido: 0,        valor: 7664.50,   pago: 0, saldo: 7664.50   },
-  '2026-08-28': { date: '2026-08-28', qty: 7,  vencido: 0,        valor: 11322.76,  pago: 0, saldo: 11322.76  },
-  '2026-08-29': { date: '2026-08-29', qty: 1,  vencido: 0,        valor: 1833.90,   pago: 0, saldo: 1833.90   },
-  '2026-08-30': { date: '2026-08-30', qty: 8,  vencido: 0,        valor: 6568.49,   pago: 0, saldo: 6568.49   },
-  '2026-08-31': { date: '2026-08-31', qty: 3,  vencido: 0,        valor: 5775.31,   pago: 0, saldo: 5775.31   },
-  '2026-09-01': { date: '2026-09-01', qty: 1,  vencido: 0,        valor: 673.20,    pago: 0, saldo: 673.20    },
-  '2026-09-02': { date: '2026-09-02', qty: 3,  vencido: 0,        valor: 13250.23,  pago: 0, saldo: 13250.23  },
-  '2026-09-04': { date: '2026-09-04', qty: 3,  vencido: 0,        valor: 2952.84,   pago: 0, saldo: 2952.84   },
-  '2026-09-05': { date: '2026-09-05', qty: 6,  vencido: 0,        valor: 5403.57,   pago: 0, saldo: 5403.57   },
-  '2026-09-07': { date: '2026-09-07', qty: 5,  vencido: 0,        valor: 8738.64,   pago: 0, saldo: 8738.64   },
-  '2026-09-08': { date: '2026-09-08', qty: 4,  vencido: 0,        valor: 14059.39,  pago: 0, saldo: 14059.39  },
-  '2026-09-09': { date: '2026-09-09', qty: 2,  vencido: 0,        valor: 5971.81,   pago: 0, saldo: 5971.81   },
-  '2026-09-10': { date: '2026-09-10', qty: 10, vencido: 0,        valor: 22380.65,  pago: 0, saldo: 22380.65  },
-  '2026-09-11': { date: '2026-09-11', qty: 3,  vencido: 0,        valor: 2528.00,   pago: 0, saldo: 2528.00   },
-  '2026-09-12': { date: '2026-09-12', qty: 2,  vencido: 0,        valor: 5738.20,   pago: 0, saldo: 5738.20   },
-  '2026-09-14': { date: '2026-09-14', qty: 5,  vencido: 0,        valor: 10896.93,  pago: 0, saldo: 10896.93  },
-  '2026-09-15': { date: '2026-09-15', qty: 7,  vencido: 0,        valor: 16135.46,  pago: 0, saldo: 16135.46  },
-  '2026-09-16': { date: '2026-09-16', qty: 2,  vencido: 0,        valor: 9405.72,   pago: 0, saldo: 9405.72   },
-  '2026-09-17': { date: '2026-09-17', qty: 4,  vencido: 0,        valor: 11063.73,  pago: 0, saldo: 11063.73  },
-  '2026-09-18': { date: '2026-09-18', qty: 4,  vencido: 0,        valor: 6908.60,   pago: 0, saldo: 6908.60   },
-  '2026-09-19': { date: '2026-09-19', qty: 4,  vencido: 0,        valor: 10164.74,  pago: 0, saldo: 10164.74  },
-  '2026-09-20': { date: '2026-09-20', qty: 1,  vencido: 0,        valor: 3595.70,   pago: 0, saldo: 3595.70   },
-  '2026-09-21': { date: '2026-09-21', qty: 9,  vencido: 0,        valor: 13201.89,  pago: 0, saldo: 13201.89  },
-  '2026-09-22': { date: '2026-09-22', qty: 3,  vencido: 0,        valor: 4699.98,   pago: 0, saldo: 4699.98   },
-  '2026-09-23': { date: '2026-09-23', qty: 2,  vencido: 0,        valor: 6834.67,   pago: 0, saldo: 6834.67   },
-  '2026-09-24': { date: '2026-09-24', qty: 7,  vencido: 0,        valor: 12829.73,  pago: 0, saldo: 12829.73  },
-  '2026-09-25': { date: '2026-09-25', qty: 5,  vencido: 0,        valor: 8866.49,   pago: 0, saldo: 8866.49   },
-  '2026-09-26': { date: '2026-09-26', qty: 2,  vencido: 0,        valor: 2125.60,   pago: 0, saldo: 2125.60   },
-  '2026-09-27': { date: '2026-09-27', qty: 2,  vencido: 0,        valor: 3225.30,   pago: 0, saldo: 3225.30   },
-  '2026-09-28': { date: '2026-09-28', qty: 2,  vencido: 0,        valor: 3133.40,   pago: 0, saldo: 3133.40   },
-  '2026-09-29': { date: '2026-09-29', qty: 1,  vencido: 0,        valor: 3269.58,   pago: 0, saldo: 3269.58   },
-  '2026-09-30': { date: '2026-09-30', qty: 9,  vencido: 0,        valor: 11744.70,  pago: 0, saldo: 11744.70  },
-  '2026-10-01': { date: '2026-10-01', qty: 1,  vencido: 0,        valor: 673.20,    pago: 0, saldo: 673.20    },
-  '2026-10-02': { date: '2026-10-02', qty: 3,  vencido: 0,        valor: 2952.84,   pago: 0, saldo: 2952.84   },
-  '2026-10-03': { date: '2026-10-03', qty: 1,  vencido: 0,        valor: 4006.40,   pago: 0, saldo: 4006.40   },
-  '2026-10-05': { date: '2026-10-05', qty: 6,  vencido: 0,        valor: 5294.06,   pago: 0, saldo: 5294.06   },
-  '2026-10-06': { date: '2026-10-06', qty: 1,  vencido: 0,        valor: 4359.44,   pago: 0, saldo: 4359.44   },
-  '2026-10-07': { date: '2026-10-07', qty: 3,  vencido: 0,        valor: 8017.71,   pago: 0, saldo: 8017.71   },
-  '2026-10-08': { date: '2026-10-08', qty: 4,  vencido: 0,        valor: 14060.38,  pago: 0, saldo: 14060.38  },
-  '2026-10-09': { date: '2026-10-09', qty: 2,  vencido: 0,        valor: 1962.42,   pago: 0, saldo: 1962.42   },
-  '2026-10-10': { date: '2026-10-10', qty: 2,  vencido: 0,        valor: 5010.00,   pago: 0, saldo: 5010.00   },
-  '2026-10-11': { date: '2026-10-11', qty: 1,  vencido: 0,        valor: 1600.00,   pago: 0, saldo: 1600.00   },
-  '2026-10-12': { date: '2026-10-12', qty: 1,  vencido: 0,        valor: 3000.00,   pago: 0, saldo: 3000.00   },
-  '2026-10-13': { date: '2026-10-13', qty: 1,  vencido: 0,        valor: 6243.40,   pago: 0, saldo: 6243.40   },
-  '2026-10-14': { date: '2026-10-14', qty: 4,  vencido: 0,        valor: 9454.38,   pago: 0, saldo: 9454.38   },
-  '2026-10-15': { date: '2026-10-15', qty: 2,  vencido: 0,        valor: 3458.26,   pago: 0, saldo: 3458.26   },
-  '2026-10-16': { date: '2026-10-16', qty: 2,  vencido: 0,        valor: 5396.33,   pago: 0, saldo: 5396.33   },
-  '2026-10-17': { date: '2026-10-17', qty: 2,  vencido: 0,        valor: 4650.00,   pago: 0, saldo: 4650.00   },
-  '2026-10-18': { date: '2026-10-18', qty: 1,  vencido: 0,        valor: 3955.75,   pago: 0, saldo: 3955.75   },
-  '2026-10-19': { date: '2026-10-19', qty: 4,  vencido: 0,        valor: 7360.95,   pago: 0, saldo: 7360.95   },
-  '2026-10-20': { date: '2026-10-20', qty: 1,  vencido: 0,        valor: 197.22,    pago: 0, saldo: 197.22    },
-  '2026-10-21': { date: '2026-10-21', qty: 7,  vencido: 0,        valor: 14308.59,  pago: 0, saldo: 14308.59  },
-  '2026-10-22': { date: '2026-10-22', qty: 2,  vencido: 0,        valor: 3133.32,   pago: 0, saldo: 3133.32   },
-  '2026-10-23': { date: '2026-10-23', qty: 3,  vencido: 0,        valor: 6801.10,   pago: 0, saldo: 6801.10   },
-  '2026-10-24': { date: '2026-10-24', qty: 5,  vencido: 0,        valor: 9288.54,   pago: 0, saldo: 9288.54   },
-  '2026-10-25': { date: '2026-10-25', qty: 1,  vencido: 0,        valor: 2856.30,   pago: 0, saldo: 2856.30   },
-  '2026-10-26': { date: '2026-10-26', qty: 3,  vencido: 0,        valor: 4941.25,   pago: 0, saldo: 4941.25   },
-  '2026-10-27': { date: '2026-10-27', qty: 2,  vencido: 0,        valor: 3225.30,   pago: 0, saldo: 3225.30   },
-  '2026-10-28': { date: '2026-10-28', qty: 3,  vencido: 0,        valor: 8017.79,   pago: 0, saldo: 8017.79   },
-  '2026-10-30': { date: '2026-10-30', qty: 8,  vencido: 0,        valor: 5860.31,   pago: 0, saldo: 5860.31   },
-  '2026-11-01': { date: '2026-11-01', qty: 1,  vencido: 0,        valor: 673.20,    pago: 0, saldo: 673.20    },
-  '2026-11-03': { date: '2026-11-03', qty: 1,  vencido: 0,        valor: 4006.40,   pago: 0, saldo: 4006.40   },
-  '2026-11-04': { date: '2026-11-04', qty: 3,  vencido: 0,        valor: 7790.25,   pago: 0, saldo: 7790.25   },
-  '2026-11-05': { date: '2026-11-05', qty: 3,  vencido: 0,        valor: 832.53,    pago: 0, saldo: 832.53    },
-  '2026-11-07': { date: '2026-11-07', qty: 4,  vencido: 0,        valor: 12567.34,  pago: 0, saldo: 12567.34  },
-  '2026-11-09': { date: '2026-11-09', qty: 2,  vencido: 0,        valor: 5446.90,   pago: 0, saldo: 5446.90   },
-  '2026-11-10': { date: '2026-11-10', qty: 2,  vencido: 0,        valor: 7053.60,   pago: 0, saldo: 7053.60   },
-  '2026-11-11': { date: '2026-11-11', qty: 2,  vencido: 0,        valor: 6484.39,   pago: 0, saldo: 6484.39   },
-  '2026-11-12': { date: '2026-11-12', qty: 1,  vencido: 0,        valor: 3000.00,   pago: 0, saldo: 3000.00   },
-  '2026-11-15': { date: '2026-11-15', qty: 2,  vencido: 0,        valor: 5091.33,   pago: 0, saldo: 5091.33   },
-  '2026-11-17': { date: '2026-11-17', qty: 2,  vencido: 0,        valor: 4650.00,   pago: 0, saldo: 4650.00   },
-  '2026-11-18': { date: '2026-11-18', qty: 3,  vencido: 0,        valor: 10945.44,  pago: 0, saldo: 10945.44  },
-  '2026-11-19': { date: '2026-11-19', qty: 2,  vencido: 0,        valor: 3700.00,   pago: 0, saldo: 3700.00   },
-  '2026-11-21': { date: '2026-11-21', qty: 3,  vencido: 0,        valor: 4474.20,   pago: 0, saldo: 4474.20   },
-  '2026-11-22': { date: '2026-11-22', qty: 2,  vencido: 0,        valor: 3133.32,   pago: 0, saldo: 3133.32   },
-  '2026-11-23': { date: '2026-11-23', qty: 1,  vencido: 0,        valor: 197.22,    pago: 0, saldo: 197.22    },
-  '2026-11-24': { date: '2026-11-24', qty: 2,  vencido: 0,        valor: 5118.06,   pago: 0, saldo: 5118.06   },
-  '2026-11-25': { date: '2026-11-25', qty: 2,  vencido: 0,        valor: 6284.39,   pago: 0, saldo: 6284.39   },
-  '2026-11-27': { date: '2026-11-27', qty: 1,  vencido: 0,        valor: 447.80,    pago: 0, saldo: 447.80    },
-  '2026-11-28': { date: '2026-11-28', qty: 2,  vencido: 0,        valor: 3133.40,   pago: 0, saldo: 3133.40   },
-  '2026-11-30': { date: '2026-11-30', qty: 6,  vencido: 0,        valor: 4425.61,   pago: 0, saldo: 4425.61   },
-  '2026-12-01': { date: '2026-12-01', qty: 1,  vencido: 0,        valor: 673.20,    pago: 0, saldo: 673.20    },
-  '2026-12-02': { date: '2026-12-02', qty: 1,  vencido: 0,        valor: 4884.39,   pago: 0, saldo: 4884.39   },
-  '2026-12-04': { date: '2026-12-04', qty: 3,  vencido: 0,        valor: 6912.26,   pago: 0, saldo: 6912.26   },
-  '2026-12-05': { date: '2026-12-05', qty: 1,  vencido: 0,        valor: 114.99,    pago: 0, saldo: 114.99    },
-  '2026-12-07': { date: '2026-12-07', qty: 2,  vencido: 0,        valor: 3133.32,   pago: 0, saldo: 3133.32   },
-  '2026-12-09': { date: '2026-12-09', qty: 1,  vencido: 0,        valor: 4884.39,   pago: 0, saldo: 4884.39   },
-  '2026-12-10': { date: '2026-12-10', qty: 1,  vencido: 0,        valor: 810.20,    pago: 0, saldo: 810.20    },
-  '2026-12-12': { date: '2026-12-12', qty: 1,  vencido: 0,        valor: 3000.00,   pago: 0, saldo: 3000.00   },
-  '2026-12-15': { date: '2026-12-15', qty: 3,  vencido: 0,        valor: 7979.59,   pago: 0, saldo: 7979.59   },
-  '2026-12-18': { date: '2026-12-18', qty: 1,  vencido: 0,        valor: 2105.30,   pago: 0, saldo: 2105.30   },
-  '2026-12-19': { date: '2026-12-19', qty: 2,  vencido: 0,        valor: 3700.00,   pago: 0, saldo: 3700.00   },
-  '2026-12-21': { date: '2026-12-21', qty: 4,  vencido: 0,        valor: 4671.42,   pago: 0, saldo: 4671.42   },
-  '2026-12-22': { date: '2026-12-22', qty: 3,  vencido: 0,        valor: 4699.98,   pago: 0, saldo: 4699.98   },
-  '2026-12-24': { date: '2026-12-24', qty: 1,  vencido: 0,        valor: 3000.00,   pago: 0, saldo: 3000.00   },
-  '2026-12-25': { date: '2026-12-25', qty: 1,  vencido: 0,        valor: 1400.00,   pago: 0, saldo: 1400.00   },
-  '2026-12-27': { date: '2026-12-27', qty: 1,  vencido: 0,        valor: 447.80,    pago: 0, saldo: 447.80    },
-  '2026-12-28': { date: '2026-12-28', qty: 2,  vencido: 0,        valor: 3133.40,   pago: 0, saldo: 3133.40   },
-  '2026-12-29': { date: '2026-12-29', qty: 1,  vencido: 0,        valor: 1103.73,   pago: 0, saldo: 1103.73   },
-  '2026-12-30': { date: '2026-12-30', qty: 5,  vencido: 0,        valor: 3951.18,   pago: 0, saldo: 3951.18   },
-}
 
 export default function FinanceFlow() {
   const [tab, setTab] = useState<Tab>('avencer')
@@ -1498,16 +1299,22 @@ function CalendarioView() {
   const today = new Date()
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
   const [selected, setSelected] = useState<string | null>(null)
+  const [itemSearch, setItemSearch] = useState('')
 
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
 
   const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   const weekDays = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
+  const formaColors: Record<string, string> = {
+    'Boleto Bancário': 'bg-blue-100 text-blue-700',
+    'PIX': 'bg-emerald-100 text-emerald-700',
+    'Cheque': 'bg-purple-100 text-purple-700',
+    'Transferência': 'bg-amber-100 text-amber-700',
+  }
 
   const firstDay = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-
   const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
 
   const monthEntries = Object.values(AGENDA_DATA).filter(e => {
@@ -1515,10 +1322,10 @@ function CalendarioView() {
     return y === year && m === month + 1
   })
   const monthTotal = monthEntries.reduce((s, e) => s + e.valor, 0)
-  const monthQty = monthEntries.reduce((s, e) => s + e.qty, 0)
-  const monthVencido = monthEntries.reduce((s, e) => s + e.vencido, 0)
+  const monthQty   = monthEntries.reduce((s, e) => s + e.qty, 0)
+  const monthVencidos = monthEntries.filter(e => e.date < todayStr).reduce((s,e) => s + e.valor, 0)
 
-  const fmt = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  const fmt     = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 })
   const fmtFull = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
   function dayKey(d: number) {
@@ -1528,21 +1335,29 @@ function CalendarioView() {
   function dayClass(d: number) {
     const key = dayKey(d)
     const entry = AGENDA_DATA[key]
-    const isToday = key === todayStr
-    const isPast = key < todayStr
+    const isToday   = key === todayStr
+    const isPast    = key < todayStr
     const isSelected = selected === key
 
     if (isSelected) return 'bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-lg'
-    if (!entry) return isToday ? 'bg-emerald-50 ring-2 ring-emerald-300 text-emerald-700 font-bold' : 'hover:bg-zinc-50 text-zinc-300'
-    if (isPast && entry.vencido > 0) return 'bg-red-100 hover:bg-red-200 text-red-700 border border-red-200'
-    if (isPast) return 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-100'
-    const days = Math.ceil((new Date(key).getTime() - today.getTime()) / 86400000)
-    if (days <= 3) return 'bg-amber-100 hover:bg-amber-200 text-amber-700 border border-amber-200'
-    if (days <= 7) return 'bg-yellow-50 hover:bg-yellow-100 text-yellow-700 border border-yellow-100'
+    if (!entry) return isToday
+      ? 'bg-emerald-50 ring-2 ring-emerald-300 text-emerald-700 font-bold'
+      : 'hover:bg-zinc-50 text-zinc-300'
+    if (isPast) return 'bg-red-100 hover:bg-red-200 text-red-700 border border-red-200'
+    const daysLeft = Math.ceil((new Date(key).getTime() - today.getTime()) / 86400000)
+    if (daysLeft <= 3) return 'bg-amber-100 hover:bg-amber-200 text-amber-700 border border-amber-200'
+    if (daysLeft <= 7) return 'bg-yellow-50 hover:bg-yellow-100 text-yellow-700 border border-yellow-100'
     return 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-100'
   }
 
   const selectedEntry = selected ? AGENDA_DATA[selected] : null
+  const filteredItems = selectedEntry
+    ? selectedEntry.items.filter(item =>
+        item.forn.toLowerCase().includes(itemSearch.toLowerCase()) ||
+        item.cod.toLowerCase().includes(itemSearch.toLowerCase()) ||
+        item.parc.includes(itemSearch)
+      )
+    : []
 
   return (
     <div className="space-y-4">
@@ -1551,108 +1366,160 @@ function CalendarioView() {
         <div className="bg-white/75 backdrop-blur-xl border border-white/80 rounded-2xl p-4 shadow-md">
           <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Total do Mês</p>
           <p className="text-xl font-black text-zinc-900">{fmt(monthTotal)}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">{monthQty} títulos</p>
         </div>
         <div className="bg-white/75 backdrop-blur-xl border border-white/80 rounded-2xl p-4 shadow-md">
-          <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Títulos</p>
-          <p className="text-xl font-black text-zinc-900">{monthQty}</p>
+          <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Dias com venc.</p>
+          <p className="text-xl font-black text-zinc-900">{monthEntries.length}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">de {daysInMonth} dias</p>
         </div>
-        <div className={`backdrop-blur-xl border rounded-2xl p-4 shadow-md ${monthVencido > 0 ? 'bg-red-50 border-red-200' : 'bg-white/75 border-white/80'}`}>
+        <div className={`backdrop-blur-xl border rounded-2xl p-4 shadow-md ${monthVencidos > 0 ? 'bg-red-50 border-red-200' : 'bg-white/75 border-white/80'}`}>
           <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Vencidos</p>
-          <p className={`text-xl font-black ${monthVencido > 0 ? 'text-red-700' : 'text-zinc-400'}`}>{fmt(monthVencido)}</p>
+          <p className={`text-xl font-black ${monthVencidos > 0 ? 'text-red-700' : 'text-zinc-400'}`}>{fmt(monthVencidos)}</p>
+          <p className="text-xs text-zinc-400 mt-0.5">{monthEntries.filter(e => e.date < todayStr).reduce((s,e)=>s+e.qty,0)} títulos</p>
         </div>
       </div>
 
-      {/* Calendar card */}
-      <div className="bg-white/75 backdrop-blur-3xl border border-white/80 rounded-3xl shadow-[0_8px_40px_rgba(0,0,0,0.10)] ring-1 ring-white/60 overflow-hidden">
-        {/* Navigation */}
-        <div className="px-6 py-5 border-b border-zinc-100 flex items-center justify-between">
-          <button onClick={() => { setViewDate(new Date(year, month-1, 1)); setSelected(null) }} className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors">
-            <ChevronLeft size={18} />
-          </button>
-          <h2 className="text-lg font-bold text-zinc-900">{monthNames[month]} {year}</h2>
-          <button onClick={() => { setViewDate(new Date(year, month+1, 1)); setSelected(null) }} className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors">
-            <ChevronRight size={18} />
-          </button>
-        </div>
-
-        <div className="p-4">
-          {/* Day headers */}
-          <div className="grid grid-cols-7 mb-2">
-            {weekDays.map(d => (
-              <div key={d} className="text-center text-xs font-bold text-zinc-400 py-2">{d}</div>
-            ))}
-          </div>
-
-          {/* Day cells */}
-          <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: firstDay }).map((_, i) => <div key={`e-${i}`} />)}
-            {Array.from({ length: daysInMonth }).map((_, i) => {
-              const d = i + 1
-              const key = dayKey(d)
-              const entry = AGENDA_DATA[key]
-              return (
-                <button
-                  key={d}
-                  onClick={() => setSelected(selected === key ? null : key)}
-                  className={`rounded-xl p-1.5 min-h-[64px] flex flex-col items-center transition-all ${dayClass(d)}`}
-                >
-                  <span className="text-xs font-bold mb-0.5">{d}</span>
-                  {entry && (
-                    <>
-                      <span className="text-[9px] font-semibold leading-tight text-center">{fmt(entry.valor)}</span>
-                      <span className="text-[8px] mt-0.5 opacity-70">{entry.qty} tít.</span>
-                    </>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Legend */}
-        <div className="px-6 pb-5 flex flex-wrap gap-4 text-xs text-zinc-500 border-t border-zinc-100 pt-4">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-100 border border-red-200 inline-block" />Vencido</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-100 border border-amber-200 inline-block" />Vence em até 3 dias</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-yellow-50 border border-yellow-100 inline-block" />Vence em até 7 dias</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-50 border border-emerald-100 inline-block" />A Vencer</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-zinc-100 inline-block" />Sem títulos</span>
-        </div>
-      </div>
-
-      {/* Detail panel */}
-      {selectedEntry && (
-        <div className="bg-white/85 backdrop-blur-xl border border-white/80 rounded-2xl shadow-lg p-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h3 className="text-lg font-bold text-zinc-900">
-                {new Date(selectedEntry.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              </h3>
-              <p className="text-zinc-500 text-sm mt-0.5">{selectedEntry.qty} título{selectedEntry.qty !== 1 ? 's' : ''} a pagar</p>
+      {/* Calendar + Detail side by side when selected */}
+      <div className={`grid gap-4 ${selectedEntry ? 'grid-cols-1 lg:grid-cols-[1fr_420px]' : 'grid-cols-1'}`}>
+        {/* Calendar card */}
+        <div className="bg-white/75 backdrop-blur-3xl border border-white/80 rounded-3xl shadow-[0_8px_40px_rgba(0,0,0,0.10)] ring-1 ring-white/60 overflow-hidden">
+          {/* Navigation */}
+          <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+            <button onClick={() => { setViewDate(new Date(year, month-1, 1)); setSelected(null) }} className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors">
+              <ChevronLeft size={18} />
+            </button>
+            <div className="text-center">
+              <h2 className="text-base font-bold text-zinc-900">{monthNames[month]} {year}</h2>
+              <p className="text-xs text-zinc-400">{fmt(monthTotal)} · {monthQty} títulos</p>
             </div>
-            <button onClick={() => setSelected(null)} className="p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-500 transition-colors">
-              <X size={16} />
+            <button onClick={() => { setViewDate(new Date(year, month+1, 1)); setSelected(null) }} className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors">
+              <ChevronRight size={18} />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-zinc-50 rounded-xl p-3">
-              <p className="text-xs text-zinc-400 font-semibold uppercase tracking-wide mb-1">Total</p>
-              <p className="text-base font-black text-zinc-900">{fmtFull(selectedEntry.valor)}</p>
+
+          <div className="p-3">
+            {/* Day headers */}
+            <div className="grid grid-cols-7 mb-1">
+              {weekDays.map(d => (
+                <div key={d} className="text-center text-xs font-bold text-zinc-400 py-1.5">{d}</div>
+              ))}
             </div>
-            <div className={`rounded-xl p-3 ${selectedEntry.vencido > 0 ? 'bg-red-50' : 'bg-zinc-50'}`}>
-              <p className="text-xs text-zinc-400 font-semibold uppercase tracking-wide mb-1">Vencido</p>
-              <p className={`text-base font-black ${selectedEntry.vencido > 0 ? 'text-red-700' : 'text-zinc-300'}`}>{fmtFull(selectedEntry.vencido)}</p>
-            </div>
-            <div className="bg-zinc-50 rounded-xl p-3">
-              <p className="text-xs text-zinc-400 font-semibold uppercase tracking-wide mb-1">Pago</p>
-              <p className="text-base font-black text-zinc-900">{fmtFull(selectedEntry.pago)}</p>
-            </div>
-            <div className="bg-zinc-50 rounded-xl p-3">
-              <p className="text-xs text-zinc-400 font-semibold uppercase tracking-wide mb-1">Saldo</p>
-              <p className="text-base font-black text-zinc-900">{fmtFull(selectedEntry.saldo)}</p>
+
+            {/* Day cells */}
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: firstDay }).map((_, i) => <div key={`e-${i}`} />)}
+              {Array.from({ length: daysInMonth }).map((_, i) => {
+                const d = i + 1
+                const key = dayKey(d)
+                const entry = AGENDA_DATA[key]
+                return (
+                  <button
+                    key={d}
+                    onClick={() => { setSelected(selected === key ? null : key); setItemSearch('') }}
+                    className={`rounded-xl p-1 min-h-[60px] flex flex-col items-center transition-all ${dayClass(d)}`}
+                  >
+                    <span className="text-xs font-bold mb-0.5">{d}</span>
+                    {entry && (
+                      <>
+                        <span className="text-[8px] font-semibold leading-tight text-center">{fmt(entry.valor)}</span>
+                        <span className="text-[7px] mt-0.5 opacity-75">{entry.qty} tít.</span>
+                      </>
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </div>
+
+          {/* Legend */}
+          <div className="px-5 pb-4 flex flex-wrap gap-3 text-[10px] text-zinc-500 border-t border-zinc-100 pt-3">
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-red-100 border border-red-200 inline-block" />Vencido</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-200 inline-block" />≤3 dias</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-yellow-50 border border-yellow-100 inline-block" />≤7 dias</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-emerald-50 border border-emerald-100 inline-block" />A Vencer</span>
+          </div>
         </div>
-      )}
+
+        {/* Detail panel */}
+        {selectedEntry && (
+          <div className="bg-white/85 backdrop-blur-xl border border-white/80 rounded-3xl shadow-lg overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-zinc-100">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-zinc-900 capitalize">
+                    {new Date(selectedEntry.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  </h3>
+                  <p className="text-zinc-500 text-xs mt-0.5">{selectedEntry.qty} título{selectedEntry.qty !== 1 ? 's' : ''} · {fmtFull(selectedEntry.valor)}</p>
+                </div>
+                <button onClick={() => setSelected(null)} className="p-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-500 transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+              {/* Mini totals */}
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                <div className="bg-zinc-50 rounded-xl px-3 py-2 text-center">
+                  <p className="text-[9px] text-zinc-400 font-semibold uppercase">Total</p>
+                  <p className="text-sm font-black text-zinc-900">{fmt(selectedEntry.valor)}</p>
+                </div>
+                <div className="bg-zinc-50 rounded-xl px-3 py-2 text-center">
+                  <p className="text-[9px] text-zinc-400 font-semibold uppercase">Pago</p>
+                  <p className="text-sm font-black text-emerald-600">{fmt(selectedEntry.pago)}</p>
+                </div>
+                <div className="bg-zinc-50 rounded-xl px-3 py-2 text-center">
+                  <p className="text-[9px] text-zinc-400 font-semibold uppercase">Saldo</p>
+                  <p className="text-sm font-black text-zinc-900">{fmt(selectedEntry.saldo)}</p>
+                </div>
+              </div>
+              {/* Search */}
+              {selectedEntry.items.length > 5 && (
+                <input
+                  type="text"
+                  placeholder="Buscar fornecedor ou código..."
+                  value={itemSearch}
+                  onChange={e => setItemSearch(e.target.value)}
+                  className="mt-3 w-full px-3 py-2 text-xs rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                />
+              )}
+            </div>
+
+            {/* Items list */}
+            <div className="overflow-y-auto max-h-[480px] divide-y divide-zinc-50">
+              {filteredItems.length === 0
+                ? <p className="px-5 py-4 text-zinc-400 text-xs text-center">Nenhum título encontrado.</p>
+                : filteredItems.map((item, idx) => (
+                  <div key={idx} className="px-5 py-3 hover:bg-zinc-50/60 transition-colors">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-zinc-800 truncate">{item.forn}</p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span className="text-[9px] text-zinc-400 font-mono">{item.cod}</span>
+                          {item.parc && <span className="text-[9px] bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded-full font-semibold">{item.parc}</span>}
+                          {item.forma && (
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold ${formaColors[item.forma] || 'bg-zinc-100 text-zinc-500'}`}>
+                              {item.forma}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-xs font-black text-zinc-800">{fmtFull(item.valor)}</p>
+                        {item.pago > 0 && <p className="text-[9px] text-emerald-600 font-semibold">Pago: {fmtFull(item.pago)}</p>}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+            {filteredItems.length < selectedEntry.items.length && (
+              <p className="px-5 py-2 text-[10px] text-zinc-400 border-t border-zinc-100 text-center">
+                Mostrando {filteredItems.length} de {selectedEntry.items.length} títulos
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
