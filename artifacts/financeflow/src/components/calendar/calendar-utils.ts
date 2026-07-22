@@ -63,6 +63,14 @@ export function moveToNextMonth(date: string) {
   return toDateKey(nextMonth)
 }
 
+export function moveToNextOccurrence(event: AgendaEvent) {
+  if (event.recurrence !== 'weekly') return moveToNextMonth(event.date)
+
+  const nextWeek = parseDate(event.date)
+  nextWeek.setDate(nextWeek.getDate() + 7)
+  return toDateKey(nextWeek)
+}
+
 export function cleanTitle(title: string) {
   return title.replaceAll('&amp;', '&').trim()
 }

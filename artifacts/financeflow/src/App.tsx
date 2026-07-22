@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGENDA_DATA } from './agendaData'
+import { AGENDA_DATA, PENDING_ACCOUNTS } from './agendaData'
 import { CalendarGrid } from './components/calendar/CalendarGrid'
 import { CalendarHeader } from './components/calendar/CalendarHeader'
 import { CalendarSearch } from './components/calendar/CalendarSearch'
@@ -8,12 +8,13 @@ import { DayDetailsPanel } from './components/calendar/DayDetailsPanel'
 import { EventEditModal } from './components/calendar/EventEditModal'
 import { EventFormModal } from './components/calendar/EventFormModal'
 import { MobileAgenda } from './components/calendar/MobileAgenda'
+import { PendingAccounts } from './components/calendar/PendingAccounts'
 import { UpcomingAlerts } from './components/calendar/UpcomingAlerts'
 import {
   cleanTitle,
   daysUntil,
   groupEvents,
-  moveToNextMonth,
+  moveToNextOccurrence,
   parseDate,
   toDateKey,
 } from './components/calendar/calendar-utils'
@@ -23,8 +24,8 @@ import type {
   EventUpdate,
 } from './components/calendar/calendar-types'
 
-const EVENTS_STORAGE_KEY = 'financeflow-agenda-events'
-const UPDATES_STORAGE_KEY = 'financeflow-agenda-updates'
+const EVENTS_STORAGE_KEY = 'financeflow-contas-fixas-events-v2'
+const UPDATES_STORAGE_KEY = 'financeflow-contas-fixas-updates-v2'
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -60,13 +61,14 @@ export default function App() {
   const events = useMemo<AgendaEvent[]>(() => {
     const imported = Object.values(AGENDA_DATA).flatMap(entry =>
       entry.items.map(item => {
-        const id = `${entry.date}-${item.cod}`
+        const id = `fixed-${item.cod}`
         const update = eventUpdates[id]
         return {
           id,
           title: update?.title ?? cleanTitle(item.forn),
           date: update?.date ?? entry.date,
           originalDate: entry.date,
+          recurrence: item.recurrence,
           requestCount: update?.requestCount ?? 0,
         }
       }),
@@ -181,7 +183,7 @@ export default function App() {
     const firstEvent = eventsToMove[0]
     if (!firstEvent) return
 
-    const nextDate = moveToNextMonth(firstEvent.date)
+    const nextDate = moveToNextOccurrence(firstEvent)
     const nextUpdates = { ...eventUpdates }
     for (const event of eventsToMove) {
       nextUpdates[event.id] = {
@@ -271,6 +273,7 @@ export default function App() {
 
       <div className="mx-auto max-w-[1480px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <CalendarSummary {...summary} />
+        <PendingAccounts accounts={PENDING_ACCOUNTS} />
         <UpcomingAlerts
           events={upcomingEvents}
           notificationPermission={notificationPermission}
