@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CalendarClock, CalendarX2, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { AlertCircle, CalendarClock, CalendarX2, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatDateHeading,
@@ -13,6 +13,7 @@ import type { AgendaEvent, EventTone } from './calendar-types'
 interface DayDetailsPanelProps {
   selectedDate: string | null
   events: AgendaEvent[]
+  onEdit: (events: AgendaEvent[]) => void
   onMoveToNextMonth: (events: AgendaEvent[]) => void
   onRestoreDate: (events: AgendaEvent[]) => void
   onDelete: (events: AgendaEvent[]) => void
@@ -28,6 +29,7 @@ const TONE_STYLES: Record<EventTone, { dot: string; badge: string }> = {
 export function DayDetailsPanel({
   selectedDate,
   events,
+  onEdit,
   onMoveToNextMonth,
   onRestoreDate,
   onDelete,
@@ -135,6 +137,13 @@ export function DayDetailsPanel({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-5">
+                  <button
+                    type="button"
+                    onClick={() => onEdit(group.events)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 active:scale-[0.98]"
+                  >
+                    <Pencil size={12} aria-hidden="true" /> Editar
+                  </button>
                   <button
                     type="button"
                     onClick={() => onMoveToNextMonth(group.events)}

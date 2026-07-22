@@ -5,6 +5,7 @@ import { CalendarHeader } from './components/calendar/CalendarHeader'
 import { CalendarSearch } from './components/calendar/CalendarSearch'
 import { CalendarSummary } from './components/calendar/CalendarSummary'
 import { DayDetailsPanel } from './components/calendar/DayDetailsPanel'
+import { EventEditModal } from './components/calendar/EventEditModal'
 import { EventFormModal } from './components/calendar/EventFormModal'
 import { MobileAgenda } from './components/calendar/MobileAgenda'
 import { UpcomingAlerts } from './components/calendar/UpcomingAlerts'
@@ -50,6 +51,7 @@ export default function App() {
     readStorage<Record<string, EventUpdate>>(UPDATES_STORAGE_KEY, {}),
   )
   const [showForm, setShowForm] = useState(false)
+  const [editingEvents, setEditingEvents] = useState<AgendaEvent[] | null>(null)
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
   >(() => ('Notification' in window ? Notification.permission : 'unsupported'))
@@ -62,7 +64,7 @@ export default function App() {
         const update = eventUpdates[id]
         return {
           id,
-          title: cleanTitle(item.forn),
+          title: update?.title ?? cleanTitle(item.forn),
           date: update?.date ?? entry.date,
           originalDate: entry.date,
           requestCount: update?.requestCount ?? 0,
@@ -74,6 +76,7 @@ export default function App() {
       const update = eventUpdates[event.id]
       return {
         ...event,
+        title: update?.title ?? event.title,
         date: update?.date ?? event.date,
         requestCount: update?.requestCount ?? event.requestCount ?? 0,
       }
@@ -181,7 +184,11 @@ export default function App() {
     const nextDate = moveToNextMonth(firstEvent.date)
     const nextUpdates = { ...eventUpdates }
     for (const event of eventsToMove) {
-      nextUpdates[event.id] = { date: nextDate, requestCount: event.requestCount + 1 }
+      nextUpdates[event.id] = {
+        ...nextUpdates[event.id],
+        date: nextDate,
+        requestCount: event.requestCount + 1,
+      }
     }
     setEventUpdates(nextUpdates)
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
@@ -194,7 +201,12 @@ export default function App() {
 
     const nextUpdates = { ...eventUpdates }
     for (const event of eventsToRestore) {
-      delete nextUpdates[event.id]
+      const editedTitle = nextUpdates[event.id]?.title
+      if (editedTitle) {
+        nextUpdates[event.id] = { title: editedTitle }
+      } else {
+        delete nextUpdates[event.id]
+      }
     }
     setEventUpdates(nextUpdates)
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
@@ -215,6 +227,24 @@ export default function App() {
     localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
     setShowForm(false)
     openDate(nextEvent.date)
+  }
+
+  function saveEditedEvents(input: { title: string; date: string }) {
+    if (!editingEvents?.length) return
+
+    const nextUpdates = { ...eventUpdates }
+    for (const event of editingEvents) {
+      nextUpdates[event.id] = {
+        ...nextUpdates[event.id],
+        title: input.title,
+        date: input.date,
+        requestCount: event.requestCount,
+      }
+    }
+    setEventUpdates(nextUpdates)
+    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    setEditingEvents(null)
+    openDate(input.date)
   }
 
   function removeCustomEvent(eventsToRemove: AgendaEvent[]) {
@@ -268,6 +298,7 @@ export default function App() {
             key={selectedDate ?? 'empty'}
             selectedDate={selectedDate}
             events={selectedEvents}
+            onEdit={setEditingEvents}
             onMoveToNextMonth={markAsRequested}
             onRestoreDate={restoreOriginalDate}
             onDelete={removeCustomEvent}
@@ -282,6 +313,18 @@ export default function App() {
           defaultDate={selectedDate ?? todayKey}
           onOpenChange={setShowForm}
           onSave={saveEvent}
+        />
+      )}
+
+      {editingEvents && (
+        <EventEditModal
+          key={editingEvents.map(event => event.id).join('-')}
+          open
+          events={editingEvents}
+          onOpenChange={open => {
+            if (!open) setEditingEvents(null)
+          }}
+          onSave={saveEditedEvents}
         />
       )}
     </main>
