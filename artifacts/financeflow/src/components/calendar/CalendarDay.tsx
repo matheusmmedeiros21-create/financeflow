@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 import { EventBadge } from './EventBadge'
-import { formatDate } from './calendar-utils'
+import { formatDate, groupEvents } from './calendar-utils'
 import type { AgendaEvent, CalendarDayInfo } from './calendar-types'
 
 interface CalendarDayProps {
@@ -12,6 +12,8 @@ interface CalendarDayProps {
 }
 
 export function CalendarDay({ day, events, isToday, isSelected, onSelect }: CalendarDayProps) {
+  const groupedEvents = groupEvents(events)
+
   return (
     <button
       type="button"
@@ -19,7 +21,7 @@ export function CalendarDay({ day, events, isToday, isSelected, onSelect }: Cale
       aria-label={`${formatDate(day.date)}, ${events.length} compromisso(s)`}
       aria-pressed={isSelected}
       className={cn(
-        'group relative min-h-32 border-b border-r border-slate-100 p-2 text-left transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 xl:min-h-36',
+        'group relative min-h-28 border-b border-r border-slate-100 p-2.5 text-left transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 xl:min-h-30',
         day.isWeekend ? 'bg-slate-50/70' : 'bg-white',
         !day.isCurrentMonth && 'bg-slate-50/40 text-slate-300',
         day.isCurrentMonth && 'hover:bg-blue-50/45',
@@ -41,14 +43,18 @@ export function CalendarDay({ day, events, isToday, isSelected, onSelect }: Cale
         )}
       </div>
 
-      {events.length > 0 && (
+      {groupedEvents.length > 0 && (
         <div className={cn('mt-2 space-y-1', !day.isCurrentMonth && 'opacity-45')}>
-          {events.slice(0, 3).map(event => (
-            <EventBadge key={event.id} event={event} />
+          {groupedEvents.slice(0, 2).map(group => (
+            <EventBadge
+              key={group.key}
+              event={group.representative}
+              count={group.events.length}
+            />
           ))}
-          {events.length > 3 && (
-            <span className="block px-1 text-[11px] font-semibold text-blue-700 group-hover:underline">
-              +{events.length - 3} compromissos
+          {groupedEvents.length > 2 && (
+            <span className="block px-1.5 pt-0.5 text-[10px] font-semibold text-blue-700 group-hover:underline">
+              +{groupedEvents.length - 2} outros
             </span>
           )}
         </div>

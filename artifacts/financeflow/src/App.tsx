@@ -11,6 +11,7 @@ import { UpcomingAlerts } from './components/calendar/UpcomingAlerts'
 import {
   cleanTitle,
   daysUntil,
+  groupEvents,
   moveToNextMonth,
   parseDate,
   toDateKey,
@@ -130,12 +131,14 @@ export default function App() {
     if (notificationPermission !== 'granted') return
 
     const notifyUpcomingEvents = () => {
-      for (const event of upcomingEvents) {
+      for (const group of groupEvents(upcomingEvents)) {
+        const event = group.representative
         const days = daysUntil(event.date)
-        const key = `${event.id}-${event.date}`
+        const key = group.key
         if (notifiedEvents.current.has(key)) continue
         const when = days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`
-        new Notification('Vencimento próximo', { body: `${event.title} — ${when}` })
+        const count = group.events.length > 1 ? ` · ${group.events.length} registros` : ''
+        new Notification('Vencimento próximo', { body: `${event.title} — ${when}${count}` })
         notifiedEvents.current.add(key)
       }
     }
@@ -171,23 +174,31 @@ export default function App() {
     setNotificationPermission(await Notification.requestPermission())
   }
 
-  function markAsRequested(event: AgendaEvent) {
-    const nextDate = moveToNextMonth(event.date)
-    const nextUpdates = {
-      ...eventUpdates,
-      [event.id]: { date: nextDate, requestCount: event.requestCount + 1 },
+  function markAsRequested(eventsToMove: AgendaEvent[]) {
+    const firstEvent = eventsToMove[0]
+    if (!firstEvent) return
+
+    const nextDate = moveToNextMonth(firstEvent.date)
+    const nextUpdates = { ...eventUpdates }
+    for (const event of eventsToMove) {
+      nextUpdates[event.id] = { date: nextDate, requestCount: event.requestCount + 1 }
     }
     setEventUpdates(nextUpdates)
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
     openDate(nextDate)
   }
 
-  function restoreOriginalDate(event: AgendaEvent) {
+  function restoreOriginalDate(eventsToRestore: AgendaEvent[]) {
+    const firstEvent = eventsToRestore[0]
+    if (!firstEvent) return
+
     const nextUpdates = { ...eventUpdates }
-    delete nextUpdates[event.id]
+    for (const event of eventsToRestore) {
+      delete nextUpdates[event.id]
+    }
     setEventUpdates(nextUpdates)
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
-    openDate(event.originalDate)
+    openDate(firstEvent.originalDate)
   }
 
   function saveEvent(input: { title: string; date: string }) {
@@ -206,10 +217,13 @@ export default function App() {
     openDate(nextEvent.date)
   }
 
-  function removeCustomEvent(event: AgendaEvent) {
-    const nextEvents = customEvents.filter(item => item.id !== event.id)
+  function removeCustomEvent(eventsToRemove: AgendaEvent[]) {
+    const idsToRemove = new Set(eventsToRemove.map(event => event.id))
+    const nextEvents = customEvents.filter(item => !idsToRemove.has(item.id))
     const nextUpdates = { ...eventUpdates }
-    delete nextUpdates[event.id]
+    for (const event of eventsToRemove) {
+      delete nextUpdates[event.id]
+    }
     setCustomEvents(nextEvents)
     setEventUpdates(nextUpdates)
     localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
@@ -233,15 +247,14 @@ export default function App() {
           onEnableNotifications={enableNotifications}
           onSelectDate={openDate}
         />
-        <CalendarSearch
-          query={search}
-          events={searchResults}
-          onQueryChange={setSearch}
-          onSelectDate={openDate}
-        />
-
         <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-3">
+            <CalendarSearch
+              query={search}
+              events={searchResults}
+              onQueryChange={setSearch}
+              onSelectDate={openDate}
+            />
             <CalendarGrid
               view={view}
               eventsByDate={eventsByDate}

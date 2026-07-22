@@ -7,6 +7,14 @@ export type AgendaEvent = {
   requestCount: number
 }
 
+export type AgendaEventGroup = {
+  key: string
+  title: string
+  date: string
+  events: AgendaEvent[]
+  representative: AgendaEvent
+}
+
 export type EventUpdate = {
   date: string
   requestCount: number

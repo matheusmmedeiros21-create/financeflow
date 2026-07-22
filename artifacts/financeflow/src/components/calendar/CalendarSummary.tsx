@@ -8,10 +8,10 @@ interface CalendarSummaryProps {
 }
 
 const ITEMS = [
-  { key: 'monthCount', label: 'No mês', helper: 'compromissos', icon: CalendarRange, tone: 'blue' },
-  { key: 'todayCount', label: 'Hoje', helper: 'vencimentos', icon: CalendarCheck2, tone: 'violet' },
-  { key: 'upcomingCount', label: 'Próximos 7 dias', helper: 'programados', icon: Clock3, tone: 'amber' },
-  { key: 'overdueCount', label: 'Vencidos', helper: 'pedem atenção', icon: AlertTriangle, tone: 'rose' },
+  { key: 'monthCount', label: 'No mês', helper: 'registros no mês', icon: CalendarRange, tone: 'blue' },
+  { key: 'todayCount', label: 'Hoje', helper: 'registros', icon: CalendarCheck2, tone: 'violet' },
+  { key: 'upcomingCount', label: 'Próximos 7 dias', helper: 'registros', icon: Clock3, tone: 'amber' },
+  { key: 'overdueCount', label: 'Vencidos', helper: 'em todo o período', icon: AlertTriangle, tone: 'rose' },
 ] as const
 
 const TONES = {
