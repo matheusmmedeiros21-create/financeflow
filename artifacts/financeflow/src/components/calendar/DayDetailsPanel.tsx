@@ -149,7 +149,8 @@ export function DayDetailsPanel({
                     onClick={() => onMoveToNextMonth(group.events)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:scale-[0.98]"
                   >
-                    <CalendarClock size={13} aria-hidden="true" /> Mover para o próximo mês
+                    <CalendarClock size={13} aria-hidden="true" />{' '}
+                    {event.recurrence === 'weekly' ? 'Mover para a próxima sexta' : 'Mover para o próximo mês'}
                   </button>
                   {event.requestCount > 0 && (
                     <button
