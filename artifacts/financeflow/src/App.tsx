@@ -1,5 +1,5 @@
-import { FormEvent, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, Search, Trash2 } from 'lucide-react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { Bell, ChevronLeft, ChevronRight, Plus, Search, Trash2 } from 'lucide-react'
 import { AGENDA_DATA } from './agendaData'
 
 type Event = { id: string; title: string; date: string; custom?: boolean }
@@ -26,6 +26,13 @@ function readCustomEvents(): Event[] {
   }
 }
 
+function daysUntil(date: string) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const eventDate = new Date(`${date}T12:00:00`)
+  return Math.round((eventDate.getTime() - today.getTime()) / 86_400_000)
+}
+
 export default function App() {
   const today = new Date()
   const [currentDate, setCurrentDate] = useState({ year: today.getFullYear(), month: today.getMonth() })
@@ -35,6 +42,10 @@ export default function App() {
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    'Notification' in window ? Notification.permission : 'unsupported',
+  )
+  const notifiedEvents = useRef(new Set<string>())
 
   const events = useMemo<Event[]>(() => {
     const imported = Object.values(AGENDA_DATA).flatMap(entry =>
@@ -59,6 +70,35 @@ export default function App() {
   const firstDay = new Date(currentDate.year, currentDate.month, 1).getDay()
   const daysInMonth = new Date(currentDate.year, currentDate.month + 1, 0).getDate()
   const selectedEvents = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
+  const upcomingEvents = useMemo(() => events.filter(event => {
+    const days = daysUntil(event.date)
+    return days >= 0 && days <= 3
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)), [events])
+
+  useEffect(() => {
+    if (notificationPermission !== 'granted') return
+
+    const notifyUpcomingEvents = () => {
+      for (const event of upcomingEvents) {
+        const days = daysUntil(event.date)
+        const key = `${event.id}-${event.date}`
+        if (notifiedEvents.current.has(key)) continue
+        const when = days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`
+        new Notification('Lembrete da Agenda', { body: `${event.title} — ${when}` })
+        notifiedEvents.current.add(key)
+      }
+    }
+
+    notifyUpcomingEvents()
+    const timer = window.setInterval(notifyUpcomingEvents, 60 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [notificationPermission, upcomingEvents])
+
+  async function enableNotifications() {
+    if (!('Notification' in window)) return
+    const permission = await Notification.requestPermission()
+    setNotificationPermission(permission)
+  }
 
   function changeMonth(direction: number) {
     const next = new Date(currentDate.year, currentDate.month + direction, 1)
@@ -99,6 +139,19 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      <div className="mx-auto max-w-6xl px-5 pt-7">
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-amber-950">Lembretes próximos</h2>
+              <p className="text-sm text-amber-900">{upcomingEvents.length ? `${upcomingEvents.length} compromisso(s) para hoje ou os próximos 3 dias.` : 'Nenhum compromisso nos próximos 3 dias.'}</p>
+            </div>
+            {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && <button onClick={enableNotifications} className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100"><Bell size={16} /> Ativar avisos</button>}
+          </div>
+          {upcomingEvents.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{upcomingEvents.slice(0, 6).map(event => <button key={event.id} onClick={() => { setSelectedDate(event.date); const parsed = new Date(`${event.date}T12:00:00`); setCurrentDate({ year: parsed.getFullYear(), month: parsed.getMonth() }) }} className="rounded-lg bg-white px-3 py-1.5 text-left text-sm shadow-sm hover:bg-amber-100"><span className="font-semibold">{daysUntil(event.date) === 0 ? 'Hoje' : daysUntil(event.date) === 1 ? 'Amanhã' : formatDate(event.date)}</span><span className="ml-1 text-zinc-700">— {event.title}</span></button>)}</div>}
+        </section>
+      </div>
 
       <div className="mx-auto grid max-w-6xl gap-6 px-5 py-7 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
