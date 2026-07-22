@@ -16,8 +16,9 @@ export type AgendaEventGroup = {
 }
 
 export type EventUpdate = {
-  date: string
-  requestCount: number
+  title?: string
+  date?: string
+  requestCount?: number
 }
 
 export type CalendarView = {
