@@ -1,5 +1,5 @@
 import { CalendarX2, ChevronRight } from 'lucide-react'
-import { formatDate, getEventLabel, getEventTone } from './calendar-utils'
+import { formatDateHeading, getEventLabel, getEventTone, groupEvents } from './calendar-utils'
 import type { AgendaEvent, CalendarView } from './calendar-types'
 
 interface MobileAgendaProps {
@@ -39,6 +39,7 @@ export function MobileAgenda({ view, eventsByDate, onSelectDate }: MobileAgendaP
         <div className="divide-y divide-slate-100">
           {dates.map(date => {
             const events = eventsByDate.get(date) ?? []
+            const groups = groupEvents(events)
             return (
               <button
                 key={date}
@@ -47,20 +48,26 @@ export function MobileAgenda({ view, eventsByDate, onSelectDate }: MobileAgendaP
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold capitalize text-slate-500">{formatDate(date)}</p>
+                  <p className="text-xs font-bold text-slate-500">{formatDateHeading(date)}</p>
                   <div className="mt-2 space-y-1.5">
-                    {events.slice(0, 3).map(event => {
+                    {groups.slice(0, 2).map(group => {
+                      const event = group.representative
                       const tone = getEventTone(event)
                       return (
-                        <div key={event.id} className="flex items-center gap-2">
+                        <div key={group.key} className="flex items-center gap-2">
                           <span className={`h-2 w-2 shrink-0 rounded-full ${DOTS[tone]}`} />
                           <span className="truncate text-sm text-slate-700">{event.title}</span>
+                          {group.events.length > 1 && (
+                            <span className="shrink-0 text-[10px] font-bold text-slate-400">
+                              {group.events.length}x
+                            </span>
+                          )}
                           <span className="sr-only">{getEventLabel(event)}</span>
                         </div>
                       )
                     })}
-                    {events.length > 3 && (
-                      <p className="text-xs font-semibold text-blue-700">+{events.length - 3} compromissos</p>
+                    {groups.length > 2 && (
+                      <p className="text-xs font-semibold text-blue-700">+{groups.length - 2} outros títulos</p>
                     )}
                   </div>
                 </div>

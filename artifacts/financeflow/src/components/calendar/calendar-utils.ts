@@ -1,4 +1,9 @@
-import type { AgendaEvent, CalendarDayInfo, EventTone } from './calendar-types'
+import type {
+  AgendaEvent,
+  AgendaEventGroup,
+  CalendarDayInfo,
+  EventTone,
+} from './calendar-types'
 
 export const MONTHS = [
   'Janeiro',
@@ -31,6 +36,11 @@ export function parseDate(date: string) {
 
 export function formatDate(date: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(parseDate(date))
+}
+
+export function formatDateHeading(date: string) {
+  const formatted = formatDate(date)
+  return formatted.charAt(0).toLocaleUpperCase('pt-BR') + formatted.slice(1)
 }
 
 export function formatShortDate(date: string) {
@@ -71,6 +81,31 @@ export function getEventLabel(event: AgendaEvent) {
   if (tone === 'overdue') return 'Vencido'
   if (tone === 'urgent') return daysUntil(event.date) === 0 ? 'Vence hoje' : 'Vence em breve'
   return 'Agendado'
+}
+
+export function groupEvents(events: AgendaEvent[]): AgendaEventGroup[] {
+  const groups = new Map<string, AgendaEventGroup>()
+
+  for (const event of events) {
+    const state = event.requestCount > 0 ? 'requested' : 'scheduled'
+    const key = `${event.date}::${event.title.toLocaleLowerCase('pt-BR')}::${state}`
+    const existing = groups.get(key)
+
+    if (existing) {
+      existing.events.push(event)
+      continue
+    }
+
+    groups.set(key, {
+      key,
+      title: event.title,
+      date: event.date,
+      events: [event],
+      representative: event,
+    })
+  }
+
+  return [...groups.values()]
 }
 
 export function getCalendarDays(year: number, month: number): CalendarDayInfo[] {

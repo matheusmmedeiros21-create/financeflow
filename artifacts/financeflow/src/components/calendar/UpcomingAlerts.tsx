@@ -1,5 +1,5 @@
 import { Bell, ChevronRight } from 'lucide-react'
-import { daysUntil, formatShortDate } from './calendar-utils'
+import { daysUntil, formatShortDate, groupEvents } from './calendar-utils'
 import type { AgendaEvent } from './calendar-types'
 
 interface UpcomingAlertsProps {
@@ -15,58 +15,72 @@ export function UpcomingAlerts({
   onEnableNotifications,
   onSelectDate,
 }: UpcomingAlertsProps) {
+  const groups = groupEvents(events)
+  const visibleGroups = groups.slice(0, 4)
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-orange-50/60 shadow-sm">
-      <div className="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-amber-700 shadow-sm ring-1 ring-amber-200">
+    <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex shrink-0 items-center gap-3 lg:w-64">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
             <Bell size={17} aria-hidden="true" />
           </span>
-          <div>
-            <h2 className="text-sm font-bold text-amber-950">Avisos de vencimento</h2>
-            <p className="mt-0.5 text-xs leading-5 text-amber-900/80">
-              {events.length
-                ? `${events.length} compromisso(s) vencem hoje ou nos próximos três dias.`
-                : 'Tudo em ordem: nenhum vencimento nos próximos três dias.'}
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-900">Próximos vencimentos</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {events.length > 0
+                ? `${events.length} registros em ${groups.length} ${groups.length === 1 ? 'título' : 'títulos'}`
+                : 'Nenhum alerta nos próximos três dias'}
             </p>
           </div>
         </div>
+
+        {visibleGroups.length > 0 && (
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {visibleGroups.map(group => {
+              const days = daysUntil(group.date)
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => onSelectDate(group.date)}
+                  className="flex min-w-44 max-w-56 flex-1 items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-left transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                      {days === 0 ? 'Hoje' : days === 1 ? 'Amanhã' : formatShortDate(group.date)}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs font-semibold text-slate-700">
+                      {group.title}
+                    </span>
+                  </span>
+                  {group.events.length > 1 && (
+                    <span className="shrink-0 rounded-md bg-white px-1.5 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">
+                      {group.events.length}x
+                    </span>
+                  )}
+                  <ChevronRight size={14} className="shrink-0 text-slate-300" aria-hidden="true" />
+                </button>
+              )
+            })}
+            {groups.length > visibleGroups.length && (
+              <span className="flex shrink-0 items-center px-2 text-xs font-semibold text-slate-500">
+                +{groups.length - visibleGroups.length} outros
+              </span>
+            )}
+          </div>
+        )}
+
         {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
           <button
             type="button"
             onClick={onEnableNotifications}
-            className="shrink-0 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-bold text-amber-950 shadow-sm transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:scale-[0.98]"
+            className="shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:scale-[0.98]"
           >
             Ativar notificações
           </button>
         )}
       </div>
-
-      {events.length > 0 && (
-        <div className="border-t border-amber-200/70 bg-white/45 px-4 py-2 sm:px-5">
-          <div className="flex gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {events.slice(0, 8).map(event => {
-              const days = daysUntil(event.date)
-              return (
-                <button
-                  key={event.id}
-                  type="button"
-                  onClick={() => onSelectDate(event.date)}
-                  className="flex min-w-56 items-center gap-2 rounded-xl border border-amber-200/80 bg-white px-3 py-2 text-left shadow-sm transition hover:border-amber-300 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-amber-700">
-                      {days === 0 ? 'Hoje' : days === 1 ? 'Amanhã' : formatShortDate(event.date)}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs font-semibold text-slate-700">{event.title}</span>
-                  </span>
-                  <ChevronRight size={15} className="shrink-0 text-amber-500" aria-hidden="true" />
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
     </section>
   )
 }
