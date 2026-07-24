@@ -23,9 +23,11 @@ import type {
   CalendarView,
   EventUpdate,
 } from './components/calendar/calendar-types'
+import type { PendingAccount } from './agendaData'
 
 const EVENTS_STORAGE_KEY = 'financeflow-contas-fixas-events-v2'
 const UPDATES_STORAGE_KEY = 'financeflow-contas-fixas-updates-v2'
+const pendingEventId = (accountId: string) => `pending-${accountId}`
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -53,6 +55,7 @@ export default function App() {
   )
   const [showForm, setShowForm] = useState(false)
   const [editingEvents, setEditingEvents] = useState<AgendaEvent[] | null>(null)
+  const [editingPendingAccount, setEditingPendingAccount] = useState<PendingAccount | null>(null)
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
   >(() => ('Notification' in window ? Notification.permission : 'unsupported'))
@@ -86,6 +89,27 @@ export default function App() {
 
     return [...imported, ...customized]
   }, [customEvents, eventUpdates])
+
+  const pendingAccounts = useMemo(() => {
+    const scheduledIds = new Set(customEvents.map(event => event.id))
+    return PENDING_ACCOUNTS.filter(account => !scheduledIds.has(pendingEventId(account.id)))
+  }, [customEvents])
+
+  const pendingEventToEdit = useMemo<AgendaEvent[]>(
+    () =>
+      editingPendingAccount
+        ? [{
+            id: pendingEventId(editingPendingAccount.id),
+            title: editingPendingAccount.title,
+            date: '',
+            originalDate: '',
+            custom: true,
+            recurrence: 'monthly',
+            requestCount: 0,
+          }]
+        : [],
+    [editingPendingAccount],
+  )
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, AgendaEvent[]>()
@@ -249,6 +273,29 @@ export default function App() {
     openDate(input.date)
   }
 
+  function savePendingAccount(input: { title: string; date: string }) {
+    if (!editingPendingAccount) return
+
+    const id = pendingEventId(editingPendingAccount.id)
+    const scheduledEvent: AgendaEvent = {
+      id,
+      title: input.title,
+      date: input.date,
+      originalDate: input.date,
+      custom: true,
+      recurrence: 'monthly',
+      requestCount: 0,
+    }
+    const nextEvents = [
+      ...customEvents.filter(event => event.id !== id),
+      scheduledEvent,
+    ]
+    setCustomEvents(nextEvents)
+    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
+    setEditingPendingAccount(null)
+    openDate(input.date)
+  }
+
   function removeCustomEvent(eventsToRemove: AgendaEvent[]) {
     const idsToRemove = new Set(eventsToRemove.map(event => event.id))
     const nextEvents = customEvents.filter(item => !idsToRemove.has(item.id))
@@ -273,7 +320,7 @@ export default function App() {
 
       <div className="mx-auto max-w-[1480px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <CalendarSummary {...summary} />
-        <PendingAccounts accounts={PENDING_ACCOUNTS} />
+        <PendingAccounts accounts={pendingAccounts} onEdit={setEditingPendingAccount} />
         <UpcomingAlerts
           events={upcomingEvents}
           notificationPermission={notificationPermission}
@@ -328,6 +375,18 @@ export default function App() {
             if (!open) setEditingEvents(null)
           }}
           onSave={saveEditedEvents}
+        />
+      )}
+
+      {editingPendingAccount && (
+        <EventEditModal
+          key={editingPendingAccount.id}
+          open
+          events={pendingEventToEdit}
+          onOpenChange={open => {
+            if (!open) setEditingPendingAccount(null)
+          }}
+          onSave={savePendingAccount}
         />
       )}
     </main>
