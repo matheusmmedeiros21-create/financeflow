@@ -163,9 +163,9 @@ export default function App() {
         const days = daysUntil(event.date)
         return days >= 0 && days <= 7
       }).length,
-      overdueCount: events.filter(event => daysUntil(event.date) < 0).length,
+      pendingCount: pendingAccounts.length,
     }),
-    [events, eventsByDate, monthEvents.length, todayKey],
+    [events, eventsByDate, monthEvents.length, pendingAccounts.length, todayKey],
   )
 
   useEffect(() => {

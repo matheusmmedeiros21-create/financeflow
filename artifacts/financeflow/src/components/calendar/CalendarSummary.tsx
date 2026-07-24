@@ -1,24 +1,24 @@
-import { AlertTriangle, CalendarCheck2, CalendarRange, Clock3 } from 'lucide-react'
+import { CalendarCheck2, CalendarRange, Clock3, FileQuestion } from 'lucide-react'
 
 interface CalendarSummaryProps {
   monthCount: number
   todayCount: number
   upcomingCount: number
-  overdueCount: number
+  pendingCount: number
 }
 
 const ITEMS = [
   { key: 'monthCount', label: 'No mês', helper: 'registros no mês', icon: CalendarRange, tone: 'blue' },
   { key: 'todayCount', label: 'Hoje', helper: 'registros', icon: CalendarCheck2, tone: 'violet' },
   { key: 'upcomingCount', label: 'Próximos 7 dias', helper: 'registros', icon: Clock3, tone: 'amber' },
-  { key: 'overdueCount', label: 'Vencidos', helper: 'em todo o período', icon: AlertTriangle, tone: 'rose' },
+  { key: 'pendingCount', label: 'Pendentes', helper: 'sem data definida', icon: FileQuestion, tone: 'emerald' },
 ] as const
 
 const TONES = {
   blue: 'bg-blue-50 text-blue-700 ring-blue-100',
   violet: 'bg-violet-50 text-violet-700 ring-violet-100',
   amber: 'bg-amber-50 text-amber-700 ring-amber-100',
-  rose: 'bg-rose-50 text-rose-700 ring-rose-100',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
 } as const
 
 export function CalendarSummary(props: CalendarSummaryProps) {

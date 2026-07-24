@@ -436,12 +436,15 @@ function addItem(
 }
 
 function buildAgendaData() {
-  const agenda: Record<string, AgendaEntry> = {}
-  const startYear = 2025
-  const endYear = 2030
+  const agenda = {}
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth()
+  const endYear = currentYear + 4
 
-  for (let year = startYear; year <= endYear; year++) {
-    for (let month = 0; month < 12; month++) {
+  for (let year = currentYear; year <= endYear; year++) {
+    const startM = (year === currentYear) ? currentMonth : 0
+    for (let month = startM; month < 12; month++) {
       const monthStr = String(month + 1).padStart(2, '0')
 
       for (const account of FIXED_ACCOUNTS) {
@@ -462,8 +465,10 @@ function buildAgendaData() {
     }
   }
 
-  for (let year = startYear; year <= endYear; year++) {
-    const startDate = new Date(year, 0, 1)
+  for (let year = currentYear; year <= endYear; year++) {
+    const startDate = (year === currentYear)
+      ? new Date(year, currentMonth, 1)
+      : new Date(year, 0, 1)
     const endDate = new Date(year, 11, 31)
     const current = new Date(startDate)
 
