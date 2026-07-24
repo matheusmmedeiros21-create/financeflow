@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CalendarClock, CalendarX2, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { AlertCircle, CalendarClock, CalendarX2, Paperclip, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatDateHeading,
@@ -9,14 +9,17 @@ import {
   groupEvents,
 } from './calendar-utils'
 import type { AgendaEvent, EventTone } from './calendar-types'
+import type { EventAttachment } from './attachment-storage'
 
 interface DayDetailsPanelProps {
   selectedDate: string | null
   events: AgendaEvent[]
+  attachmentsMap?: Record<string, EventAttachment[]>
   onEdit: (events: AgendaEvent[]) => void
   onMoveToNextMonth: (events: AgendaEvent[]) => void
   onRestoreDate: (events: AgendaEvent[]) => void
   onDelete: (events: AgendaEvent[]) => void
+  onManageAttachments?: (event: AgendaEvent) => void
 }
 
 const TONE_STYLES: Record<EventTone, { dot: string; badge: string }> = {
@@ -29,10 +32,12 @@ const TONE_STYLES: Record<EventTone, { dot: string; badge: string }> = {
 export function DayDetailsPanel({
   selectedDate,
   events,
+  attachmentsMap = {},
   onEdit,
   onMoveToNextMonth,
   onRestoreDate,
   onDelete,
+  onManageAttachments,
 }: DayDetailsPanelProps) {
   const [query, setQuery] = useState('')
   const groups = groupEvents(events)
@@ -107,6 +112,9 @@ export function DayDetailsPanel({
             const styles = TONE_STYLES[tone]
             const customEvents = group.events.filter(item => item.custom)
 
+            const eventAtts = attachmentsMap[event.id] || []
+            const attCount = eventAtts.length
+
             return (
               <article key={group.key} className="px-4 py-4 transition hover:bg-slate-50/70">
                 <div className="flex items-start gap-3">
@@ -143,6 +151,19 @@ export function DayDetailsPanel({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 active:scale-[0.98]"
                   >
                     <Pencil size={12} aria-hidden="true" /> Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onManageAttachments?.(event)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98]',
+                      attCount > 0
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                    )}
+                  >
+                    <Paperclip size={12} aria-hidden="true" />
+                    {attCount > 0 ? `Anexos (${attCount})` : 'Anexar'}
                   </button>
                   <button
                     type="button"

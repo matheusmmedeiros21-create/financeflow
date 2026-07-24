@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AGENDA_DATA, PENDING_ACCOUNTS } from './agendaData'
 import { CalendarGrid } from './components/calendar/CalendarGrid'
 import { CalendarHeader } from './components/calendar/CalendarHeader'
 import { CalendarSearch } from './components/calendar/CalendarSearch'
 import { CalendarSummary } from './components/calendar/CalendarSummary'
 import { DayDetailsPanel } from './components/calendar/DayDetailsPanel'
+import { EventAttachmentsModal } from './components/calendar/EventAttachmentsModal'
 import { EventEditModal } from './components/calendar/EventEditModal'
 import { EventFormModal } from './components/calendar/EventFormModal'
 import { MobileAgenda } from './components/calendar/MobileAgenda'
 import { PendingAccounts } from './components/calendar/PendingAccounts'
 import { UpcomingAlerts } from './components/calendar/UpcomingAlerts'
+import {
+  EventAttachment,
+  getAllAttachmentsMap,
+} from './components/calendar/attachment-storage'
 import {
   cleanTitle,
   daysUntil,
@@ -57,6 +62,8 @@ export default function App() {
   const [deletedEventIds, setDeletedEventIds] = useState<string[]>(() =>
     readStorage<string[]>(DELETED_STORAGE_KEY, []),
   )
+  const [attachmentsMap, setAttachmentsMap] = useState<Record<string, EventAttachment[]>>({})
+  const [attachmentTargetEvent, setAttachmentTargetEvent] = useState<AgendaEvent | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editingEvents, setEditingEvents] = useState<AgendaEvent[] | null>(null)
   const [editingPendingAccount, setEditingPendingAccount] = useState<PendingAccount | null>(null)
@@ -64,6 +71,14 @@ export default function App() {
     NotificationPermission | 'unsupported'
   >(() => ('Notification' in window ? Notification.permission : 'unsupported'))
   const notifiedEvents = useRef(new Set<string>())
+
+  const refreshAttachments = useCallback(() => {
+    getAllAttachmentsMap().then(setAttachmentsMap).catch(console.error)
+  }, [])
+
+  useEffect(() => {
+    refreshAttachments()
+  }, [refreshAttachments])
 
   const events = useMemo<AgendaEvent[]>(() => {
     const deletedSet = new Set(deletedEventIds)
@@ -369,10 +384,12 @@ export default function App() {
             key={selectedDate ?? 'empty'}
             selectedDate={selectedDate}
             events={selectedEvents}
+            attachmentsMap={attachmentsMap}
             onEdit={setEditingEvents}
             onMoveToNextMonth={markAsRequested}
             onRestoreDate={restoreOriginalDate}
             onDelete={deleteEvents}
+            onManageAttachments={setAttachmentTargetEvent}
           />
         </div>
       </div>
@@ -409,6 +426,18 @@ export default function App() {
             if (!open) setEditingPendingAccount(null)
           }}
           onSave={savePendingAccount}
+        />
+      )}
+
+      {attachmentTargetEvent && (
+        <EventAttachmentsModal
+          key={attachmentTargetEvent.id}
+          open
+          event={attachmentTargetEvent}
+          onOpenChange={open => {
+            if (!open) setAttachmentTargetEvent(null)
+          }}
+          onAttachmentsChanged={refreshAttachments}
         />
       )}
     </main>
