@@ -161,19 +161,22 @@ export function DayDetailsPanel({
                       <RotateCcw size={12} aria-hidden="true" /> Restaurar
                     </button>
                   )}
-                  {customEvents.length > 0 && (
-                    <button
-                      type="button"
-                      aria-label={`Excluir ${group.title}`}
-                      onClick={() => onDelete(customEvents)}
-                      className={cn(
-                        'ml-auto rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500',
-                      )}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    title={`Excluir compromisso ${group.title}`}
+                    aria-label={`Excluir ${group.title}`}
+                    onClick={() => {
+                      if (window.confirm(`Tem certeza que deseja excluir o compromisso "${group.title}"?`)) {
+                        onDelete(group.events)
+                      }
+                    }}
+                    className={cn(
+                      'ml-auto inline-flex items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50/50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 transition hover:border-rose-200 hover:bg-rose-100',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 active:scale-[0.98]',
+                    )}
+                  >
+                    <Trash2 size={13} aria-hidden="true" /> Excluir
+                  </button>
                 </div>
               </article>
             )

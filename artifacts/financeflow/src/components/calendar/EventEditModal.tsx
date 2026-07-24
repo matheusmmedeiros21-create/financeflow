@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ interface EventEditModalProps {
   events: AgendaEvent[]
   onOpenChange: (open: boolean) => void
   onSave: (event: EditedEventInput) => void
+  onDelete?: () => void
 }
 
 export function EventEditModal({
@@ -26,6 +28,7 @@ export function EventEditModal({
   events,
   onOpenChange,
   onSave,
+  onDelete,
 }: EventEditModalProps) {
   const event = events[0]
   const [title, setTitle] = useState(event?.title ?? '')
@@ -39,6 +42,14 @@ export function EventEditModal({
     setSubmitted(true)
     if (!title.trim() || !date) return
     onSave({ title: title.trim(), date })
+  }
+
+  function handleDelete() {
+    if (!onDelete) return
+    if (window.confirm(`Tem certeza que deseja excluir o compromisso "${title || event?.title}"?`)) {
+      onDelete()
+      onOpenChange(false)
+    }
   }
 
   return (
@@ -96,20 +107,32 @@ export function EventEditModal({
             </label>
           </div>
 
-          <DialogFooter className="gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:space-x-0">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-[0.98]"
-            >
-              Salvar alterações
-            </button>
+          <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:space-x-0">
+            {onDelete ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 active:scale-[0.98]"
+              >
+                <Trash2 size={14} aria-hidden="true" /> Excluir
+              </button>
+            ) : <div />}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-[0.98]"
+              >
+                Salvar alterações
+              </button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

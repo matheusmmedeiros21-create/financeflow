@@ -27,6 +27,7 @@ import type { PendingAccount } from './agendaData'
 
 const EVENTS_STORAGE_KEY = 'financeflow-contas-fixas-events-v2'
 const UPDATES_STORAGE_KEY = 'financeflow-contas-fixas-updates-v2'
+const DELETED_STORAGE_KEY = 'financeflow-contas-fixas-deleted-v2'
 const pendingEventId = (accountId: string) => `pending-${accountId}`
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -53,6 +54,9 @@ export default function App() {
   const [eventUpdates, setEventUpdates] = useState<Record<string, EventUpdate>>(() =>
     readStorage<Record<string, EventUpdate>>(UPDATES_STORAGE_KEY, {}),
   )
+  const [deletedEventIds, setDeletedEventIds] = useState<string[]>(() =>
+    readStorage<string[]>(DELETED_STORAGE_KEY, []),
+  )
   const [showForm, setShowForm] = useState(false)
   const [editingEvents, setEditingEvents] = useState<AgendaEvent[] | null>(null)
   const [editingPendingAccount, setEditingPendingAccount] = useState<PendingAccount | null>(null)
@@ -62,33 +66,40 @@ export default function App() {
   const notifiedEvents = useRef(new Set<string>())
 
   const events = useMemo<AgendaEvent[]>(() => {
-    const imported = Object.values(AGENDA_DATA).flatMap(entry =>
-      entry.items.map(item => {
+    const deletedSet = new Set(deletedEventIds)
+
+    const imported: AgendaEvent[] = Object.values(AGENDA_DATA).flatMap(entry => {
+      const list: AgendaEvent[] = []
+      for (const item of entry.items) {
         const id = `fixed-${item.cod}`
+        if (deletedSet.has(id)) continue
         const update = eventUpdates[id]
-        return {
+        list.push({
           id,
           title: update?.title ?? cleanTitle(item.forn),
           date: update?.date ?? entry.date,
           originalDate: entry.date,
           recurrence: item.recurrence,
           requestCount: update?.requestCount ?? 0,
-        }
-      }),
-    )
-
-    const customized = customEvents.map(event => {
-      const update = eventUpdates[event.id]
-      return {
-        ...event,
-        title: update?.title ?? event.title,
-        date: update?.date ?? event.date,
-        requestCount: update?.requestCount ?? event.requestCount ?? 0,
+        })
       }
+      return list
     })
 
+    const customized = customEvents
+      .filter(event => !deletedSet.has(event.id))
+      .map(event => {
+        const update = eventUpdates[event.id]
+        return {
+          ...event,
+          title: update?.title ?? event.title,
+          date: update?.date ?? event.date,
+          requestCount: update?.requestCount ?? event.requestCount ?? 0,
+        }
+      })
+
     return [...imported, ...customized]
-  }, [customEvents, eventUpdates])
+  }, [customEvents, eventUpdates, deletedEventIds])
 
   const pendingAccounts = useMemo(() => {
     const scheduledIds = new Set(customEvents.map(event => event.id))
@@ -296,17 +307,26 @@ export default function App() {
     openDate(input.date)
   }
 
-  function removeCustomEvent(eventsToRemove: AgendaEvent[]) {
-    const idsToRemove = new Set(eventsToRemove.map(event => event.id))
-    const nextEvents = customEvents.filter(item => !idsToRemove.has(item.id))
+  function deleteEvents(eventsToRemove: AgendaEvent[]) {
+    const idsToRemove = eventsToRemove.map(event => event.id)
+    const idsSet = new Set(idsToRemove)
+
+    const nextEvents = customEvents.filter(item => !idsSet.has(item.id))
+    const nextDeletedIds = Array.from(new Set([...deletedEventIds, ...idsToRemove]))
+
     const nextUpdates = { ...eventUpdates }
     for (const event of eventsToRemove) {
       delete nextUpdates[event.id]
     }
+
     setCustomEvents(nextEvents)
+    setDeletedEventIds(nextDeletedIds)
     setEventUpdates(nextUpdates)
+
     localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
+    localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(nextDeletedIds))
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    setEditingEvents(null)
   }
 
   return (
@@ -351,7 +371,7 @@ export default function App() {
             onEdit={setEditingEvents}
             onMoveToNextMonth={markAsRequested}
             onRestoreDate={restoreOriginalDate}
-            onDelete={removeCustomEvent}
+            onDelete={deleteEvents}
           />
         </div>
       </div>
@@ -375,6 +395,7 @@ export default function App() {
             if (!open) setEditingEvents(null)
           }}
           onSave={saveEditedEvents}
+          onDelete={() => deleteEvents(editingEvents)}
         />
       )}
 
