@@ -112,31 +112,62 @@ function addItem(
 
 function buildAgendaData() {
   const agenda: Record<string, AgendaEntry> = {}
+  const startYear = 2025
+  const endYear = 2030
 
-  for (const account of FIXED_ACCOUNTS) {
-    addItem(agenda, toDateKey(INITIAL_YEAR, INITIAL_MONTH, account.dueDay), {
-      cod: account.id,
-      forn: account.title,
-      parc: account.contractType,
-      forma: account.contractType,
-      valor: 0,
-      pago: 0,
-      saldo: 0,
-      recurrence: 'monthly',
-    })
+  for (let year = startYear; year <= endYear; year++) {
+    for (let month = 0; month < 12; month++) {
+      const monthStr = String(month + 1).padStart(2, '0')
+
+      for (const account of FIXED_ACCOUNTS) {
+        const itemCod = `${account.id}-${year}-${monthStr}`
+        const dateKey = toDateKey(year, month, account.dueDay)
+
+        addItem(agenda, dateKey, {
+          cod: itemCod,
+          forn: account.title,
+          parc: account.contractType,
+          forma: account.contractType,
+          valor: 0,
+          pago: 0,
+          saldo: 0,
+          recurrence: 'monthly',
+        })
+      }
+    }
   }
 
-  for (const account of WEEKLY_ACCOUNTS) {
-    addItem(agenda, account.date, {
-      cod: account.id,
-      forn: account.title,
-      parc: 'SEMANAL',
-      forma: 'SEMANAL',
-      valor: 0,
-      pago: 0,
-      saldo: 0,
-      recurrence: 'weekly',
-    })
+  for (let year = startYear; year <= endYear; year++) {
+    const startDate = new Date(year, 0, 1)
+    const endDate = new Date(year, 11, 31)
+    const current = new Date(startDate)
+
+    while (current.getDay() !== 5) {
+      current.setDate(current.getDate() + 1)
+    }
+
+    while (current <= endDate) {
+      const dateKey = [
+        current.getFullYear(),
+        String(current.getMonth() + 1).padStart(2, '0'),
+        String(current.getDate()).padStart(2, '0'),
+      ].join('-')
+
+      const itemCod = `cf-032-${dateKey}`
+
+      addItem(agenda, dateKey, {
+        cod: itemCod,
+        forn: 'CABELO ANDERSON DEOMIRO',
+        parc: 'SEMANAL',
+        forma: 'SEMANAL',
+        valor: 0,
+        pago: 0,
+        saldo: 0,
+        recurrence: 'weekly',
+      })
+
+      current.setDate(current.getDate() + 7)
+    }
   }
 
   return agenda

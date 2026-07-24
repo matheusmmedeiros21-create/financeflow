@@ -72,8 +72,9 @@ export default function App() {
       const list: AgendaEvent[] = []
       for (const item of entry.items) {
         const id = `fixed-${item.cod}`
-        if (deletedSet.has(id)) continue
-        const update = eventUpdates[id]
+        const baseId = `fixed-${item.cod.split('-').slice(0, 2).join('-')}`
+        if (deletedSet.has(id) || deletedSet.has(baseId)) continue
+        const update = eventUpdates[id] ?? eventUpdates[baseId]
         list.push({
           id,
           title: update?.title ?? cleanTitle(item.forn),
