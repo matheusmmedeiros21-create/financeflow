@@ -90,13 +90,15 @@ export default function App() {
         const baseId = `fixed-${item.cod.split('-').slice(0, 2).join('-')}`
         if (deletedSet.has(id) || deletedSet.has(baseId)) continue
         const update = eventUpdates[id] ?? eventUpdates[baseId]
+        const requestCount = update?.requestCount ?? 0
         list.push({
           id,
           title: update?.title ?? cleanTitle(item.forn),
           date: update?.date ?? entry.date,
           originalDate: entry.date,
           recurrence: item.recurrence,
-          requestCount: update?.requestCount ?? 0,
+          requested: update?.requested ?? (requestCount > 0),
+          requestCount,
         })
       }
       return list
@@ -106,11 +108,13 @@ export default function App() {
       .filter(event => !deletedSet.has(event.id))
       .map(event => {
         const update = eventUpdates[event.id]
+        const requestCount = update?.requestCount ?? event.requestCount ?? 0
         return {
           ...event,
           title: update?.title ?? event.title,
           date: update?.date ?? event.date,
-          requestCount: update?.requestCount ?? event.requestCount ?? 0,
+          requested: update?.requested ?? event.requested ?? (requestCount > 0),
+          requestCount,
         }
       })
 
@@ -240,12 +244,26 @@ export default function App() {
       nextUpdates[event.id] = {
         ...nextUpdates[event.id],
         date: nextDate,
+        requested: true,
         requestCount: event.requestCount + 1,
       }
     }
     setEventUpdates(nextUpdates)
     localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
     openDate(nextDate)
+  }
+
+  function toggleRequested(eventsToToggle: AgendaEvent[]) {
+    const requested = eventsToToggle.some(event => !event.requested)
+    const nextUpdates = { ...eventUpdates }
+    for (const event of eventsToToggle) {
+      nextUpdates[event.id] = {
+        ...nextUpdates[event.id],
+        requested,
+      }
+    }
+    setEventUpdates(nextUpdates)
+    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
   }
 
   function restoreOriginalDate(eventsToRestore: AgendaEvent[]) {
@@ -291,6 +309,7 @@ export default function App() {
         ...nextUpdates[event.id],
         title: input.title,
         date: input.date,
+        requested: event.requested,
         requestCount: event.requestCount,
       }
     }
@@ -386,6 +405,7 @@ export default function App() {
             events={selectedEvents}
             attachmentsMap={attachmentsMap}
             onEdit={setEditingEvents}
+            onToggleRequested={toggleRequested}
             onMoveToNextMonth={markAsRequested}
             onRestoreDate={restoreOriginalDate}
             onDelete={deleteEvents}

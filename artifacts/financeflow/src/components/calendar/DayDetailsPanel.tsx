@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CalendarClock, CalendarX2, Paperclip, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { AlertCircle, CalendarClock, CalendarX2, CheckCircle2, Paperclip, Pencil, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   formatDateHeading,
@@ -16,6 +16,7 @@ interface DayDetailsPanelProps {
   events: AgendaEvent[]
   attachmentsMap?: Record<string, EventAttachment[]>
   onEdit: (events: AgendaEvent[]) => void
+  onToggleRequested: (events: AgendaEvent[]) => void
   onMoveToNextMonth: (events: AgendaEvent[]) => void
   onRestoreDate: (events: AgendaEvent[]) => void
   onDelete: (events: AgendaEvent[]) => void
@@ -26,7 +27,7 @@ const TONE_STYLES: Record<EventTone, { dot: string; badge: string }> = {
   overdue: { dot: 'bg-rose-500', badge: 'bg-rose-50 text-rose-700' },
   urgent: { dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-800' },
   normal: { dot: 'bg-blue-500', badge: 'bg-blue-50 text-blue-700' },
-  requested: { dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700' },
+  requested: { dot: 'bg-blue-600', badge: 'bg-blue-100 text-blue-800' },
 }
 
 export function DayDetailsPanel({
@@ -34,6 +35,7 @@ export function DayDetailsPanel({
   events,
   attachmentsMap = {},
   onEdit,
+  onToggleRequested,
   onMoveToNextMonth,
   onRestoreDate,
   onDelete,
@@ -116,7 +118,13 @@ export function DayDetailsPanel({
             const attCount = eventAtts.length
 
             return (
-              <article key={group.key} className="px-4 py-4 transition hover:bg-slate-50/70">
+              <article
+                key={group.key}
+                className={cn(
+                  'px-4 py-4 transition hover:bg-slate-50/70',
+                  tone === 'requested' && 'bg-blue-50/70 hover:bg-blue-50',
+                )}
+              >
                 <div className="flex items-start gap-3">
                   <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${styles.dot}`} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
@@ -164,6 +172,19 @@ export function DayDetailsPanel({
                   >
                     <Paperclip size={12} aria-hidden="true" />
                     {attCount > 0 ? `Anexos (${attCount})` : 'Anexar'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(event.requested)}
+                    onClick={() => onToggleRequested(group.events)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:scale-[0.98]',
+                      event.requested
+                        ? 'border-blue-600 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700'
+                        : 'border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100',
+                    )}
+                  >
+                    <CheckCircle2 size={12} aria-hidden="true" /> Solicitado
                   </button>
                   <button
                     type="button"
