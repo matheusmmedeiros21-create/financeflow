@@ -5,6 +5,7 @@ export type AgendaEvent = {
   originalDate: string
   custom?: boolean
   recurrence?: 'monthly' | 'weekly'
+  requested?: boolean
   requestCount: number
 }
 
@@ -19,6 +20,7 @@ export type AgendaEventGroup = {
 export type EventUpdate = {
   title?: string
   date?: string
+  requested?: boolean
   requestCount?: number
 }
 

@@ -76,7 +76,7 @@ export function cleanTitle(title: string) {
 }
 
 export function getEventTone(event: AgendaEvent): EventTone {
-  if (event.requestCount > 0) return 'requested'
+  if (event.requested) return 'requested'
   const days = daysUntil(event.date)
   if (days < 0) return 'overdue'
   if (days <= 3) return 'urgent'
@@ -95,7 +95,7 @@ export function groupEvents(events: AgendaEvent[]): AgendaEventGroup[] {
   const groups = new Map<string, AgendaEventGroup>()
 
   for (const event of events) {
-    const state = event.requestCount > 0 ? 'requested' : 'scheduled'
+    const state = event.requested ? 'requested' : 'scheduled'
     const key = `${event.date}::${event.title.toLocaleLowerCase('pt-BR')}::${state}`
     const existing = groups.get(key)
 

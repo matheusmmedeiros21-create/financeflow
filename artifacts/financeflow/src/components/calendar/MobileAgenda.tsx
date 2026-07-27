@@ -12,7 +12,7 @@ const DOTS = {
   overdue: 'bg-rose-500',
   urgent: 'bg-amber-500',
   normal: 'bg-blue-500',
-  requested: 'bg-emerald-500',
+  requested: 'bg-blue-600',
 } as const
 
 export function MobileAgenda({ view, eventsByDate, onSelectDate }: MobileAgendaProps) {
@@ -56,7 +56,13 @@ export function MobileAgenda({ view, eventsByDate, onSelectDate }: MobileAgendaP
                       return (
                         <div key={group.key} className="flex items-center gap-2">
                           <span className={`h-2 w-2 shrink-0 rounded-full ${DOTS[tone]}`} />
-                          <span className="truncate text-sm text-slate-700">{event.title}</span>
+                          <span
+                            className={`truncate text-sm ${
+                              tone === 'requested' ? 'font-semibold text-blue-700' : 'text-slate-700'
+                            }`}
+                          >
+                            {event.title}
+                          </span>
                           {group.events.length > 1 && (
                             <span className="shrink-0 text-[10px] font-bold text-slate-400">
                               {group.events.length}x
