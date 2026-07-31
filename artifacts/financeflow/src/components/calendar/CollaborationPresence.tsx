@@ -48,6 +48,8 @@ export function CollaborationPresence({
   }, [participants, profile, status])
 
   const onlineCount = status === 'offline' ? 1 : visiblePeople.length
+  const isRealtime = status === 'realtime'
+  const presenceLabel = `${onlineCount} ${isRealtime ? 'ao vivo' : 'online'}`
 
   return (
     <Popover>
@@ -55,7 +57,7 @@ export function CollaborationPresence({
         <button
           type="button"
           className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-          aria-label={`${onlineCount} ${onlineCount === 1 ? 'pessoa online' : 'pessoas online'}`}
+          aria-label={`${onlineCount} ${onlineCount === 1 ? 'pessoa' : 'pessoas'} ${isRealtime ? 'ao vivo' : 'online'}`}
         >
           <span className="flex -space-x-2" aria-hidden="true">
             {visiblePeople.slice(0, 4).map(person => (
@@ -70,10 +72,10 @@ export function CollaborationPresence({
             ))}
           </span>
           <span className="hidden whitespace-nowrap lg:inline">
-            {onlineCount} online
+            {presenceLabel}
           </span>
           <span
-            className={`size-2 rounded-full ${status === 'online' ? 'bg-emerald-500' : status === 'connecting' ? 'bg-blue-400' : 'bg-amber-500'}`}
+            className={`size-2 rounded-full ${status === 'realtime' ? 'animate-pulse bg-emerald-500' : status === 'online' ? 'bg-emerald-500' : status === 'connecting' ? 'bg-blue-400' : 'bg-amber-500'}`}
             aria-hidden="true"
           />
         </button>
@@ -89,11 +91,13 @@ export function CollaborationPresence({
               Pessoas no calendário
             </h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Alterações e cursores aparecem para todos neste link.
+              {isRealtime
+                ? 'Cursores transmitidos em tempo real para todos neste link.'
+                : 'Alterações e cursores aparecem para todos neste link.'}
             </p>
           </div>
           <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">
-            {onlineCount} online
+            {presenceLabel}
           </span>
         </div>
 

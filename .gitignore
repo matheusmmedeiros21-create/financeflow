@@ -41,6 +41,10 @@ testem.log
 .env*
 .dev.vars*
 
+# Cloudflare local state and dry-run bundles
+**/.wrangler/
+**/.wrangler-dry-run/
+
 # System Files
 .DS_Store
 Thumbs.db
