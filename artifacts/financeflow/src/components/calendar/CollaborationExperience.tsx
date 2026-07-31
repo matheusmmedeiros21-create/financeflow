@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCollaborationPresence } from '../../hooks/use-collaboration-presence'
 import { CollaborationPresence } from './CollaborationPresence'
 import { LiveCursors } from './LiveCursors'
@@ -19,7 +20,7 @@ export function CollaborationExperience() {
         status={status}
         onRename={updateDisplayName}
       />
-      <LiveCursors collaborators={collaborators} />
+      {createPortal(<LiveCursors collaborators={collaborators} />, document.body)}
     </>
   )
 }
