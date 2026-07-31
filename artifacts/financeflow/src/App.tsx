@@ -28,21 +28,13 @@ import type {
   CalendarView,
   EventUpdate,
 } from './components/calendar/calendar-types'
+import {
+  useSharedCalendar,
+  type SharedOperation,
+} from './hooks/use-shared-calendar'
 import type { PendingAccount } from './agendaData'
 
-const EVENTS_STORAGE_KEY = 'financeflow-contas-fixas-events-v2'
-const UPDATES_STORAGE_KEY = 'financeflow-contas-fixas-updates-v2'
-const DELETED_STORAGE_KEY = 'financeflow-contas-fixas-deleted-v2'
 const pendingEventId = (accountId: string) => `pending-${accountId}`
-
-function readStorage<T>(key: string, fallback: T): T {
-  try {
-    const saved = localStorage.getItem(key)
-    return saved ? JSON.parse(saved) : fallback
-  } catch {
-    return fallback
-  }
-}
 
 export default function App() {
   const today = new Date()
@@ -53,15 +45,16 @@ export default function App() {
   })
   const [selectedDate, setSelectedDate] = useState<string | null>(todayKey)
   const [search, setSearch] = useState('')
-  const [customEvents, setCustomEvents] = useState<AgendaEvent[]>(() =>
-    readStorage<AgendaEvent[]>(EVENTS_STORAGE_KEY, []),
-  )
-  const [eventUpdates, setEventUpdates] = useState<Record<string, EventUpdate>>(() =>
-    readStorage<Record<string, EventUpdate>>(UPDATES_STORAGE_KEY, {}),
-  )
-  const [deletedEventIds, setDeletedEventIds] = useState<string[]>(() =>
-    readStorage<string[]>(DELETED_STORAGE_KEY, []),
-  )
+  const {
+    customEvents,
+    eventUpdates,
+    deletedEventIds,
+    setCustomEvents,
+    setEventUpdates,
+    setDeletedEventIds,
+    queueSharedOperations,
+    syncStatus,
+  } = useSharedCalendar()
   const [attachmentsMap, setAttachmentsMap] = useState<Record<string, EventAttachment[]>>({})
   const [attachmentTargetEvent, setAttachmentTargetEvent] = useState<AgendaEvent | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -240,30 +233,36 @@ export default function App() {
 
     const nextDate = moveToNextOccurrence(firstEvent)
     const nextUpdates = { ...eventUpdates }
+    const operations: SharedOperation[] = []
     for (const event of eventsToMove) {
-      nextUpdates[event.id] = {
+      const update: EventUpdate = {
         ...nextUpdates[event.id],
         date: nextDate,
         requested: true,
         requestCount: event.requestCount + 1,
       }
+      nextUpdates[event.id] = update
+      operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
     setEventUpdates(nextUpdates)
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    queueSharedOperations(operations)
     openDate(nextDate)
   }
 
   function toggleRequested(eventsToToggle: AgendaEvent[]) {
     const requested = eventsToToggle.some(event => !event.requested)
     const nextUpdates = { ...eventUpdates }
+    const operations: SharedOperation[] = []
     for (const event of eventsToToggle) {
-      nextUpdates[event.id] = {
+      const update: EventUpdate = {
         ...nextUpdates[event.id],
         requested,
       }
+      nextUpdates[event.id] = update
+      operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
     setEventUpdates(nextUpdates)
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    queueSharedOperations(operations)
   }
 
   function restoreOriginalDate(eventsToRestore: AgendaEvent[]) {
@@ -271,16 +270,20 @@ export default function App() {
     if (!firstEvent) return
 
     const nextUpdates = { ...eventUpdates }
+    const operations: SharedOperation[] = []
     for (const event of eventsToRestore) {
       const editedTitle = nextUpdates[event.id]?.title
       if (editedTitle) {
-        nextUpdates[event.id] = { title: editedTitle }
+        const update = { title: editedTitle }
+        nextUpdates[event.id] = update
+        operations.push({ type: 'upsert_update', id: event.id, data: update })
       } else {
         delete nextUpdates[event.id]
+        operations.push({ type: 'delete_update', id: event.id })
       }
     }
     setEventUpdates(nextUpdates)
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    queueSharedOperations(operations)
     openDate(firstEvent.originalDate)
   }
 
@@ -295,7 +298,7 @@ export default function App() {
     }
     const nextEvents = [...customEvents, nextEvent]
     setCustomEvents(nextEvents)
-    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
+    queueSharedOperations([{ type: 'upsert_custom', id: nextEvent.id, data: nextEvent }])
     setShowForm(false)
     openDate(nextEvent.date)
   }
@@ -304,17 +307,20 @@ export default function App() {
     if (!editingEvents?.length) return
 
     const nextUpdates = { ...eventUpdates }
+    const operations: SharedOperation[] = []
     for (const event of editingEvents) {
-      nextUpdates[event.id] = {
+      const update: EventUpdate = {
         ...nextUpdates[event.id],
         title: input.title,
         date: input.date,
         requested: event.requested,
         requestCount: event.requestCount,
       }
+      nextUpdates[event.id] = update
+      operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
     setEventUpdates(nextUpdates)
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    queueSharedOperations(operations)
     setEditingEvents(null)
     openDate(input.date)
   }
@@ -336,8 +342,13 @@ export default function App() {
       ...customEvents.filter(event => event.id !== id),
       scheduledEvent,
     ]
+    const nextDeletedIds = deletedEventIds.filter(deletedId => deletedId !== id)
     setCustomEvents(nextEvents)
-    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
+    setDeletedEventIds(nextDeletedIds)
+    queueSharedOperations([
+      { type: 'upsert_custom', id, data: scheduledEvent },
+      { type: 'set_deleted', id, deleted: false },
+    ])
     setEditingPendingAccount(null)
     openDate(input.date)
   }
@@ -357,10 +368,11 @@ export default function App() {
     setCustomEvents(nextEvents)
     setDeletedEventIds(nextDeletedIds)
     setEventUpdates(nextUpdates)
-
-    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(nextEvents))
-    localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(nextDeletedIds))
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(nextUpdates))
+    queueSharedOperations(eventsToRemove.flatMap<SharedOperation>(event => [
+      { type: 'delete_custom', id: event.id },
+      { type: 'delete_update', id: event.id },
+      { type: 'set_deleted', id: event.id, deleted: true },
+    ]))
     setEditingEvents(null)
   }
 
@@ -368,6 +380,7 @@ export default function App() {
     <main className="min-h-screen bg-slate-100/70 text-slate-900">
       <CalendarHeader
         view={view}
+        syncStatus={syncStatus}
         onChangeMonth={changeMonth}
         onToday={goToday}
         onNewEvent={openNewEvent}

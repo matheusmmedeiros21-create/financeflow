@@ -1,20 +1,44 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  Plus,
+  RefreshCw,
+} from 'lucide-react'
 import { MONTHS } from './calendar-utils'
 import type { CalendarView } from './calendar-types'
+import type { SharedSyncStatus } from '../../hooks/use-shared-calendar'
 
 interface CalendarHeaderProps {
   view: CalendarView
+  syncStatus: SharedSyncStatus
   onChangeMonth: (direction: number) => void
   onToday: () => void
   onNewEvent: () => void
 }
 
+const SYNC_LABELS: Record<SharedSyncStatus, string> = {
+  connecting: 'Conectando',
+  online: 'Compartilhado',
+  syncing: 'Salvando',
+  offline: 'Modo local',
+}
+
 export function CalendarHeader({
   view,
+  syncStatus,
   onChangeMonth,
   onToday,
   onNewEvent,
 }: CalendarHeaderProps) {
+  const syncClasses = syncStatus === 'online'
+    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+    : syncStatus === 'offline'
+      ? 'border-amber-200 bg-amber-50 text-amber-700'
+      : 'border-blue-200 bg-blue-50 text-blue-700'
+
   return (
     <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur">
       <div className="mx-auto max-w-[1480px] px-4 py-5 sm:px-6 lg:px-8">
@@ -33,6 +57,23 @@ export function CalendarHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div
+              role="status"
+              aria-live="polite"
+              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold ${syncClasses}`}
+              title={syncStatus === 'offline'
+                ? 'As alterações ficam neste navegador até a conexão voltar.'
+                : 'As alterações deste calendário são compartilhadas.'}
+            >
+              {syncStatus === 'online' ? (
+                <Cloud size={16} aria-hidden="true" />
+              ) : syncStatus === 'offline' ? (
+                <CloudOff size={16} aria-hidden="true" />
+              ) : (
+                <RefreshCw size={16} className="animate-spin" aria-hidden="true" />
+              )}
+              {SYNC_LABELS[syncStatus]}
+            </div>
             <button
               type="button"
               onClick={onToday}
