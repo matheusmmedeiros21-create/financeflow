@@ -14,6 +14,7 @@
     "typescript": "~5.9.3"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.1.0",
     "xlsx": "^0.18.5"
   }
 }

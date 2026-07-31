@@ -37,6 +37,10 @@ yarn-error.log
 testem.log
 /typings
 
+# local secrets
+.env*
+.dev.vars*
+
 # System Files
 .DS_Store
 Thumbs.db
