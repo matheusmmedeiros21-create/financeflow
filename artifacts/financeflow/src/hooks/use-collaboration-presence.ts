@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const PROFILE_STORAGE_KEY = 'financeflow-collaboration-profile-v1'
 const PRESENCE_ENDPOINT = '/api/presence'
-const HEARTBEAT_INTERVAL_MS = 5_000
+const REALTIME_ENDPOINT = 'wss://financeflow-realtime.matheusmmedeiros21.workers.dev/room/default'
+const HEARTBEAT_INTERVAL_MS = 15_000
 const POLL_INTERVAL_MS = 1_500
-const CURSOR_THROTTLE_MS = 750
+const FALLBACK_DELAY_MS = 1_200
+const REST_CURSOR_THROTTLE_MS = 750
+const REALTIME_CURSOR_THROTTLE_MS = 50
+const MAX_RECONNECT_DELAY_MS = 10_000
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{8,100}$/
 
 const PRESENCE_COLORS = [
@@ -18,7 +22,7 @@ const PRESENCE_COLORS = [
   '#be123c',
 ] as const
 
-export type PresenceStatus = 'connecting' | 'online' | 'offline'
+export type PresenceStatus = 'connecting' | 'realtime' | 'online' | 'offline'
 
 export type PresenceProfile = {
   clientId: string
@@ -102,38 +106,43 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function parseParticipant(value: unknown): CollaboratorPresence | null {
+  if (
+    !isRecord(value) ||
+    typeof value.sessionId !== 'string' ||
+    typeof value.clientId !== 'string' ||
+    typeof value.displayName !== 'string' ||
+    typeof value.color !== 'string' ||
+    typeof value.scrollRatio !== 'number' ||
+    typeof value.path !== 'string' ||
+    typeof value.lastSeen !== 'string' ||
+    (value.cursorX !== null && typeof value.cursorX !== 'number') ||
+    (value.cursorY !== null && typeof value.cursorY !== 'number')
+  ) {
+    return null
+  }
+
+  return {
+    sessionId: value.sessionId,
+    clientId: value.clientId,
+    displayName: value.displayName,
+    color: value.color,
+    cursorX: value.cursorX,
+    cursorY: value.cursorY,
+    scrollRatio: value.scrollRatio,
+    path: value.path,
+    lastSeen: value.lastSeen,
+  }
+}
+
 function parseParticipants(value: unknown): CollaboratorPresence[] {
   if (!isRecord(value) || !Array.isArray(value.participants)) {
     throw new Error('Resposta inválida da presença colaborativa')
   }
 
   return value.participants.flatMap(participant => {
-    if (
-      !isRecord(participant) ||
-      typeof participant.sessionId !== 'string' ||
-      typeof participant.clientId !== 'string' ||
-      typeof participant.displayName !== 'string' ||
-      typeof participant.color !== 'string' ||
-      typeof participant.scrollRatio !== 'number' ||
-      typeof participant.path !== 'string' ||
-      typeof participant.lastSeen !== 'string' ||
-      (participant.cursorX !== null && typeof participant.cursorX !== 'number') ||
-      (participant.cursorY !== null && typeof participant.cursorY !== 'number')
-    ) {
-      return []
-    }
-
-    return [{
-      sessionId: participant.sessionId,
-      clientId: participant.clientId,
-      displayName: participant.displayName,
-      color: participant.color,
-      cursorX: participant.cursorX,
-      cursorY: participant.cursorY,
-      scrollRatio: participant.scrollRatio,
-      path: participant.path,
-      lastSeen: participant.lastSeen,
-    }]
+    const parsedParticipant = parseParticipant(participant)
+    return parsedParticipant ? [parsedParticipant] : []
   })
 }
 
@@ -163,26 +172,67 @@ export function useCollaborationPresence() {
 
   useEffect(() => {
     let cancelled = false
-    let sending = false
-    let sendQueued = false
-    let cursorTimer: number | null = null
-    let lastCursorPublish = 0
+    let pageHidden = false
+    let socket: WebSocket | null = null
+    let reconnectAttempt = 0
+    let sendingRest = false
+    let restSendQueued = false
+    let fallbackTimer: number | null = null
+    let reconnectTimer: number | null = null
+    let restCursorTimer: number | null = null
+    let realtimeCursorTimer: number | null = null
+    let lastRestCursorPublish = 0
+    let lastRealtimeCursorPublish = 0
     const controller = new AbortController()
 
-    const applyParticipants = (nextParticipants: CollaboratorPresence[]) => {
-      if (!cancelled) {
-        setParticipants(nextParticipants)
-        setStatus('online')
+    const isRealtimeConnected = () => socket?.readyState === WebSocket.OPEN
+
+    const presencePayload = () => ({
+      type: 'presence' as const,
+      displayName: profileRef.current.displayName,
+      color: profileRef.current.color,
+      cursorX: cursorRef.current.cursorX,
+      cursorY: cursorRef.current.cursorY,
+      scrollRatio: cursorRef.current.scrollRatio,
+      path: window.location.pathname,
+    })
+
+    const applyRestParticipants = (nextParticipants: CollaboratorPresence[]) => {
+      if (cancelled || isRealtimeConnected()) return
+      setParticipants(nextParticipants)
+      setStatus('online')
+    }
+
+    const upsertRealtimeParticipant = (participant: CollaboratorPresence) => {
+      if (cancelled) return
+      setParticipants(currentParticipants => {
+        const index = currentParticipants.findIndex(item => item.sessionId === participant.sessionId)
+        if (index === -1) return [...currentParticipants, participant]
+        const nextParticipants = [...currentParticipants]
+        nextParticipants[index] = participant
+        return nextParticipants
+      })
+      setStatus('realtime')
+    }
+
+    const sendRealtimePresence = () => {
+      if (!isRealtimeConnected()) return false
+      try {
+        socket?.send(JSON.stringify(presencePayload()))
+        return true
+      } catch {
+        return false
       }
     }
 
-    const publish = async () => {
-      if (sending) {
-        sendQueued = true
+    const publishRest = async () => {
+      if (isRealtimeConnected()) return
+      if (sendingRest) {
+        restSendQueued = true
         return
       }
 
-      sending = true
+      sendingRest = true
       const currentProfile = profileRef.current
       const currentCursor = cursorRef.current
       try {
@@ -205,50 +255,162 @@ export function useCollaborationPresence() {
           }),
           signal: controller.signal,
         })
-        applyParticipants(await readPresenceResponse(response))
+        applyRestParticipants(await readPresenceResponse(response))
       } catch (error) {
-        if (!controller.signal.aborted && !cancelled) {
+        if (!controller.signal.aborted && !cancelled && !isRealtimeConnected()) {
           console.warn('FinanceFlow presence update failed', error)
           setStatus('offline')
         }
       } finally {
-        sending = false
-        if (sendQueued && !cancelled) {
-          sendQueued = false
-          window.queueMicrotask(() => void publish())
+        sendingRest = false
+        if (restSendQueued && !cancelled && !isRealtimeConnected()) {
+          restSendQueued = false
+          window.queueMicrotask(() => void publishRest())
         }
       }
     }
 
-    const loadPresence = async () => {
+    const loadRestPresence = async () => {
+      if (isRealtimeConnected()) return
       try {
         const response = await fetch(PRESENCE_ENDPOINT, {
           cache: 'no-store',
           headers: { Accept: 'application/json' },
           signal: controller.signal,
         })
-        applyParticipants(await readPresenceResponse(response))
+        applyRestParticipants(await readPresenceResponse(response))
       } catch (error) {
-        if (!controller.signal.aborted && !cancelled) {
+        if (!controller.signal.aborted && !cancelled && !isRealtimeConnected()) {
           console.warn('FinanceFlow presence polling failed', error)
           setStatus('offline')
         }
       }
     }
 
-    const scheduleCursorPublish = () => {
-      const elapsed = Date.now() - lastCursorPublish
-      if (elapsed >= CURSOR_THROTTLE_MS) {
-        lastCursorPublish = Date.now()
-        void publish()
+    const scheduleFallback = () => {
+      if (fallbackTimer !== null || isRealtimeConnected()) return
+      fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = null
+        if (!isRealtimeConnected()) {
+          void publishRest()
+          void loadRestPresence()
+        }
+      }, FALLBACK_DELAY_MS)
+    }
+
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) return
+      const delay = Math.min(MAX_RECONNECT_DELAY_MS, 500 * (2 ** reconnectAttempt))
+      reconnectAttempt += 1
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null
+        connectRealtime()
+      }, delay)
+    }
+
+    const handleRealtimeMessage = (event: MessageEvent<string>) => {
+      if (event.data === 'pong') return
+      try {
+        const message: unknown = JSON.parse(event.data)
+        if (!isRecord(message) || typeof message.type !== 'string') return
+
+        if (message.type === 'snapshot' && Array.isArray(message.participants)) {
+          setParticipants(parseParticipants(message))
+          setStatus('realtime')
+        } else if (message.type === 'presence') {
+          const participant = parseParticipant(message.participant)
+          if (participant) upsertRealtimeParticipant(participant)
+        } else if (message.type === 'leave' && typeof message.sessionId === 'string') {
+          setParticipants(current => current.filter(item => item.sessionId !== message.sessionId))
+        }
+      } catch {
+        // Invalid real-time messages are ignored without affecting the fallback.
+      }
+    }
+
+    function connectRealtime() {
+      if (cancelled || socket?.readyState === WebSocket.CONNECTING || isRealtimeConnected()) return
+
+      const url = new URL(REALTIME_ENDPOINT)
+      const currentProfile = profileRef.current
+      const currentCursor = cursorRef.current
+      url.searchParams.set('sessionId', sessionIdRef.current)
+      url.searchParams.set('clientId', currentProfile.clientId)
+      url.searchParams.set('displayName', currentProfile.displayName)
+      url.searchParams.set('color', currentProfile.color)
+      url.searchParams.set('path', window.location.pathname)
+      url.searchParams.set('scrollRatio', String(currentCursor.scrollRatio))
+      if (currentCursor.cursorX !== null && currentCursor.cursorY !== null) {
+        url.searchParams.set('cursorX', String(currentCursor.cursorX))
+        url.searchParams.set('cursorY', String(currentCursor.cursorY))
+      }
+
+      const nextSocket = new WebSocket(url)
+      socket = nextSocket
+      nextSocket.addEventListener('open', () => {
+        if (cancelled || socket !== nextSocket) return
+        reconnectAttempt = 0
+        restSendQueued = false
+        if (fallbackTimer !== null) {
+          window.clearTimeout(fallbackTimer)
+          fallbackTimer = null
+        }
+        setStatus('realtime')
+        removeRestPresence()
+        sendRealtimePresence()
+      })
+      nextSocket.addEventListener('message', handleRealtimeMessage)
+      nextSocket.addEventListener('close', () => {
+        if (socket !== nextSocket) return
+        socket = null
+        if (!cancelled && !pageHidden) {
+          setStatus('connecting')
+          scheduleFallback()
+          scheduleReconnect()
+        }
+      })
+      nextSocket.addEventListener('error', () => {
+        try {
+          nextSocket.close()
+        } catch {
+          // The close event handles reconnection.
+        }
+      })
+      scheduleFallback()
+    }
+
+    const scheduleRestCursorPublish = () => {
+      const elapsed = Date.now() - lastRestCursorPublish
+      if (elapsed >= REST_CURSOR_THROTTLE_MS) {
+        lastRestCursorPublish = Date.now()
+        void publishRest()
         return
       }
-      if (cursorTimer !== null) return
-      cursorTimer = window.setTimeout(() => {
-        cursorTimer = null
-        lastCursorPublish = Date.now()
-        void publish()
-      }, CURSOR_THROTTLE_MS - elapsed)
+      if (restCursorTimer !== null) return
+      restCursorTimer = window.setTimeout(() => {
+        restCursorTimer = null
+        lastRestCursorPublish = Date.now()
+        void publishRest()
+      }, REST_CURSOR_THROTTLE_MS - elapsed)
+    }
+
+    const scheduleRealtimeCursorPublish = () => {
+      const elapsed = performance.now() - lastRealtimeCursorPublish
+      if (elapsed >= REALTIME_CURSOR_THROTTLE_MS) {
+        lastRealtimeCursorPublish = performance.now()
+        if (!sendRealtimePresence()) scheduleRestCursorPublish()
+        return
+      }
+      if (realtimeCursorTimer !== null) return
+      realtimeCursorTimer = window.setTimeout(() => {
+        realtimeCursorTimer = null
+        lastRealtimeCursorPublish = performance.now()
+        if (!sendRealtimePresence()) scheduleRestCursorPublish()
+      }, REALTIME_CURSOR_THROTTLE_MS - elapsed)
+    }
+
+    const publishCurrentPresence = () => {
+      if (!sendRealtimePresence()) void publishRest()
     }
 
     const handlePointerMove = (event: PointerEvent) => {
@@ -258,7 +420,8 @@ export function useCollaborationPresence() {
         cursorY: Math.min(1, Math.max(0, event.clientY / window.innerHeight)),
         scrollRatio: getScrollRatio(),
       }
-      scheduleCursorPublish()
+      if (isRealtimeConnected()) scheduleRealtimeCursorPublish()
+      else scheduleRestCursorPublish()
     }
 
     const handleScroll = () => {
@@ -266,10 +429,11 @@ export function useCollaborationPresence() {
         ...cursorRef.current,
         scrollRatio: getScrollRatio(),
       }
-      scheduleCursorPublish()
+      if (isRealtimeConnected()) scheduleRealtimeCursorPublish()
+      else scheduleRestCursorPublish()
     }
 
-    const removePresence = () => {
+    const removeRestPresence = () => {
       void fetch(PRESENCE_ENDPOINT, {
         method: 'DELETE',
         keepalive: true,
@@ -278,26 +442,56 @@ export function useCollaborationPresence() {
       }).catch(() => undefined)
     }
 
-    publishRef.current = () => void publish()
+    const handlePageHide = () => {
+      pageHidden = true
+      try {
+        socket?.close(1000, 'page hidden')
+      } catch {
+        // The Durable Object also removes disconnected sockets automatically.
+      }
+      removeRestPresence()
+    }
+
+    const handlePageShow = () => {
+      if (!pageHidden || cancelled) return
+      pageHidden = false
+      setStatus('connecting')
+      connectRealtime()
+    }
+
+    publishRef.current = publishCurrentPresence
     cursorRef.current.scrollRatio = getScrollRatio()
     window.addEventListener('pointermove', handlePointerMove, { passive: true })
     window.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('pagehide', removePresence)
+    window.addEventListener('pagehide', handlePageHide)
+    window.addEventListener('pageshow', handlePageShow)
 
-    void publish()
-    const heartbeatTimer = window.setInterval(() => void publish(), HEARTBEAT_INTERVAL_MS)
-    const pollTimer = window.setInterval(() => void loadPresence(), POLL_INTERVAL_MS)
+    connectRealtime()
+    const heartbeatTimer = window.setInterval(() => {
+      if (isRealtimeConnected()) socket?.send('ping')
+      else void publishRest()
+    }, HEARTBEAT_INTERVAL_MS)
+    const pollTimer = window.setInterval(() => {
+      if (!isRealtimeConnected()) void loadRestPresence()
+    }, POLL_INTERVAL_MS)
 
     return () => {
       cancelled = true
       controller.abort()
       window.clearInterval(heartbeatTimer)
       window.clearInterval(pollTimer)
-      if (cursorTimer !== null) window.clearTimeout(cursorTimer)
+      for (const timer of [fallbackTimer, reconnectTimer, restCursorTimer, realtimeCursorTimer]) {
+        if (timer !== null) window.clearTimeout(timer)
+      }
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('pagehide', removePresence)
-      removePresence()
+      window.removeEventListener('pagehide', handlePageHide)
+      window.removeEventListener('pageshow', handlePageShow)
+      if (socket) {
+        socket.onclose = null
+        socket.close(1000, 'component disposed')
+      }
+      removeRestPresence()
     }
   }, [])
 

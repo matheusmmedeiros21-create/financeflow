@@ -57,7 +57,7 @@ export function LiveCursors({ collaborators }: LiveCursorsProps) {
         <div
           key={collaborator.sessionId}
           data-live-cursor={collaborator.sessionId}
-          className="absolute drop-shadow-md transition-[left,top] duration-500 ease-linear"
+          className="absolute drop-shadow-md transition-[left,top] duration-75 ease-linear"
           style={{
             left: `${Number(collaborator.cursorX) * viewport.width}px`,
             top: `${Number(collaborator.cursorY) * viewport.height}px`,
