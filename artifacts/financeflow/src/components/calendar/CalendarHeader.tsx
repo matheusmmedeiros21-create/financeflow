@@ -7,6 +7,7 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react'
+import { CollaborationExperience } from './CollaborationExperience'
 import { MONTHS } from './calendar-utils'
 import type { CalendarView } from './calendar-types'
 import type { SharedSyncStatus } from '../../hooks/use-shared-calendar'
@@ -57,6 +58,7 @@ export function CalendarHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <CollaborationExperience />
             <div
               role="status"
               aria-live="polite"
