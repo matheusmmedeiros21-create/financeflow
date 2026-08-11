@@ -22,9 +22,9 @@ interface CalendarHeaderProps {
 
 const SYNC_LABELS: Record<SharedSyncStatus, string> = {
   connecting: 'Conectando',
-  online: 'Compartilhado',
-  syncing: 'Salvando',
-  offline: 'Modo local',
+  online: 'Público',
+  syncing: 'Publicando',
+  offline: 'Sem conexão',
 }
 
 export function CalendarHeader({
@@ -64,8 +64,8 @@ export function CalendarHeader({
               aria-live="polite"
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold ${syncClasses}`}
               title={syncStatus === 'offline'
-                ? 'As alterações ficam neste navegador até a conexão voltar.'
-                : 'As alterações deste calendário são compartilhadas.'}
+                ? 'Não é possível publicar alterações enquanto o banco estiver indisponível.'
+                : 'Os dados deste calendário ficam no banco público e aparecem para todos.'}
             >
               {syncStatus === 'online' ? (
                 <Cloud size={16} aria-hidden="true" />

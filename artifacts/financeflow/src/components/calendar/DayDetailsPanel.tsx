@@ -19,7 +19,7 @@ interface DayDetailsPanelProps {
   onToggleRequested: (events: AgendaEvent[]) => void
   onMoveToNextMonth: (events: AgendaEvent[]) => void
   onRestoreDate: (events: AgendaEvent[]) => void
-  onDelete: (events: AgendaEvent[]) => void
+  onDelete: (events: AgendaEvent[]) => Promise<void>
   onManageAttachments?: (event: AgendaEvent) => void
 }
 
@@ -209,7 +209,7 @@ export function DayDetailsPanel({
                     aria-label={`Excluir ${group.title}`}
                     onClick={() => {
                       if (window.confirm(`Tem certeza que deseja excluir o compromisso "${group.title}"?`)) {
-                        onDelete(group.events)
+                        void onDelete(group.events).catch(() => undefined)
                       }
                     }}
                     className={cn(

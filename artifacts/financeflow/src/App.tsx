@@ -49,10 +49,7 @@ export default function App() {
     customEvents,
     eventUpdates,
     deletedEventIds,
-    setCustomEvents,
-    setEventUpdates,
-    setDeletedEventIds,
-    queueSharedOperations,
+    commitSharedOperations,
     syncStatus,
   } = useSharedCalendar()
   const [attachmentsMap, setAttachmentsMap] = useState<Record<string, EventAttachment[]>>({})
@@ -244,9 +241,9 @@ export default function App() {
       nextUpdates[event.id] = update
       operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
-    setEventUpdates(nextUpdates)
-    queueSharedOperations(operations)
-    openDate(nextDate)
+    void commitSharedOperations(operations)
+      .then(() => openDate(nextDate))
+      .catch(() => undefined)
   }
 
   function toggleRequested(eventsToToggle: AgendaEvent[]) {
@@ -261,8 +258,7 @@ export default function App() {
       nextUpdates[event.id] = update
       operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
-    setEventUpdates(nextUpdates)
-    queueSharedOperations(operations)
+    void commitSharedOperations(operations).catch(() => undefined)
   }
 
   function restoreOriginalDate(eventsToRestore: AgendaEvent[]) {
@@ -282,12 +278,12 @@ export default function App() {
         operations.push({ type: 'delete_update', id: event.id })
       }
     }
-    setEventUpdates(nextUpdates)
-    queueSharedOperations(operations)
-    openDate(firstEvent.originalDate)
+    void commitSharedOperations(operations)
+      .then(() => openDate(firstEvent.originalDate))
+      .catch(() => undefined)
   }
 
-  function saveEvent(input: { title: string; date: string }) {
+  async function saveEvent(input: { title: string; date: string }) {
     const nextEvent: AgendaEvent = {
       id: crypto.randomUUID(),
       title: input.title,
@@ -296,14 +292,12 @@ export default function App() {
       custom: true,
       requestCount: 0,
     }
-    const nextEvents = [...customEvents, nextEvent]
-    setCustomEvents(nextEvents)
-    queueSharedOperations([{ type: 'upsert_custom', id: nextEvent.id, data: nextEvent }])
+    await commitSharedOperations([{ type: 'upsert_custom', id: nextEvent.id, data: nextEvent }])
     setShowForm(false)
     openDate(nextEvent.date)
   }
 
-  function saveEditedEvents(input: { title: string; date: string }) {
+  async function saveEditedEvents(input: { title: string; date: string }) {
     if (!editingEvents?.length) return
 
     const nextUpdates = { ...eventUpdates }
@@ -319,13 +313,12 @@ export default function App() {
       nextUpdates[event.id] = update
       operations.push({ type: 'upsert_update', id: event.id, data: update })
     }
-    setEventUpdates(nextUpdates)
-    queueSharedOperations(operations)
+    await commitSharedOperations(operations)
     setEditingEvents(null)
     openDate(input.date)
   }
 
-  function savePendingAccount(input: { title: string; date: string }) {
+  async function savePendingAccount(input: { title: string; date: string }) {
     if (!editingPendingAccount) return
 
     const id = pendingEventId(editingPendingAccount.id)
@@ -338,14 +331,7 @@ export default function App() {
       recurrence: 'monthly',
       requestCount: 0,
     }
-    const nextEvents = [
-      ...customEvents.filter(event => event.id !== id),
-      scheduledEvent,
-    ]
-    const nextDeletedIds = deletedEventIds.filter(deletedId => deletedId !== id)
-    setCustomEvents(nextEvents)
-    setDeletedEventIds(nextDeletedIds)
-    queueSharedOperations([
+    await commitSharedOperations([
       { type: 'upsert_custom', id, data: scheduledEvent },
       { type: 'set_deleted', id, deleted: false },
     ])
@@ -353,22 +339,8 @@ export default function App() {
     openDate(input.date)
   }
 
-  function deleteEvents(eventsToRemove: AgendaEvent[]) {
-    const idsToRemove = eventsToRemove.map(event => event.id)
-    const idsSet = new Set(idsToRemove)
-
-    const nextEvents = customEvents.filter(item => !idsSet.has(item.id))
-    const nextDeletedIds = Array.from(new Set([...deletedEventIds, ...idsToRemove]))
-
-    const nextUpdates = { ...eventUpdates }
-    for (const event of eventsToRemove) {
-      delete nextUpdates[event.id]
-    }
-
-    setCustomEvents(nextEvents)
-    setDeletedEventIds(nextDeletedIds)
-    setEventUpdates(nextUpdates)
-    queueSharedOperations(eventsToRemove.flatMap<SharedOperation>(event => [
+  async function deleteEvents(eventsToRemove: AgendaEvent[]) {
+    await commitSharedOperations(eventsToRemove.flatMap<SharedOperation>(event => [
       { type: 'delete_custom', id: event.id },
       { type: 'delete_update', id: event.id },
       { type: 'set_deleted', id: event.id, deleted: true },
