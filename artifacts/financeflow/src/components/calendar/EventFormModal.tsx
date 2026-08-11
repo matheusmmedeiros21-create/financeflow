@@ -17,7 +17,7 @@ interface EventFormModalProps {
   open: boolean
   defaultDate: string
   onOpenChange: (open: boolean) => void
-  onSave: (event: NewEventInput) => void
+  onSave: (event: NewEventInput) => Promise<void>
 }
 
 export function EventFormModal({
@@ -29,18 +29,30 @@ export function EventFormModal({
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(defaultDate)
   const [submitted, setSubmitted] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const titleError = submitted && !title.trim()
   const dateError = submitted && !date
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
     setSubmitted(true)
     if (!title.trim() || !date) return
-    onSave({ title: title.trim(), date })
+    setSaving(true)
+    setSaveError(null)
+    try {
+      await onSave({ title: title.trim(), date })
+    } catch {
+      setSaveError('Não foi possível salvar no calendário público. Tente novamente.')
+      setSaving(false)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={nextOpen => {
+      if (!saving) onOpenChange(nextOpen)
+    }}>
       <DialogContent className="max-w-md gap-0 overflow-hidden rounded-2xl border-slate-200 bg-white p-0 shadow-2xl">
         <DialogHeader className="border-b border-slate-100 px-6 py-5 pr-14">
           <DialogTitle className="text-xl font-bold tracking-tight text-slate-950">
@@ -87,21 +99,29 @@ export function EventFormModal({
                 </span>
               )}
             </label>
+
+            {saveError && (
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-semibold text-rose-700">
+                {saveError}
+              </p>
+            )}
           </div>
 
           <DialogFooter className="gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:space-x-0">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
+              disabled={saving}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-[0.98]"
+              disabled={saving}
+              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
             >
-              Salvar compromisso
+              {saving ? 'Salvando para todos…' : 'Salvar compromisso'}
             </button>
           </DialogFooter>
         </form>

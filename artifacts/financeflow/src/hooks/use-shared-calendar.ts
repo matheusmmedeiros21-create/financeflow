@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AgendaEvent, EventUpdate } from '../components/calendar/calendar-types'
 
-const EVENTS_STORAGE_KEY = 'financeflow-contas-fixas-events-v2'
-const UPDATES_STORAGE_KEY = 'financeflow-contas-fixas-updates-v2'
-const DELETED_STORAGE_KEY = 'financeflow-contas-fixas-deleted-v2'
-const PENDING_OPERATIONS_STORAGE_KEY = 'financeflow-contas-fixas-pending-sync-v1'
+const LEGACY_STORAGE_KEYS = [
+  'financeflow-contas-fixas-events-v2',
+  'financeflow-contas-fixas-updates-v2',
+  'financeflow-contas-fixas-deleted-v2',
+  'financeflow-contas-fixas-pending-sync-v1',
+] as const
 const SYNC_ENDPOINT = '/api/state'
-const POLL_INTERVAL_MS = 3_000
-const RETRY_INTERVAL_MS = 3_000
+const POLL_INTERVAL_MS = 1_500
 const MAX_OPERATIONS_PER_REQUEST = 100
 
 export type SharedSyncStatus = 'connecting' | 'online' | 'syncing' | 'offline'
@@ -25,15 +26,6 @@ type SharedCalendarState = {
   deletedEventIds: string[]
   revision: number
   updatedAt: string | null
-}
-
-function readStorage<T>(key: string, fallback: T): T {
-  try {
-    const saved = localStorage.getItem(key)
-    return saved ? JSON.parse(saved) : fallback
-  } catch {
-    return fallback
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -85,6 +77,7 @@ async function fetchSharedState(signal?: AbortSignal) {
 async function postOperations(operations: SharedOperation[]) {
   const response = await fetch(SYNC_ENDPOINT, {
     method: 'POST',
+    cache: 'no-store',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
@@ -94,128 +87,59 @@ async function postOperations(operations: SharedOperation[]) {
   return readResponse(response)
 }
 
-function isRemoteStateEmpty(state: SharedCalendarState) {
-  return (
-    state.revision === 0 &&
-    state.customEvents.length === 0 &&
-    Object.keys(state.eventUpdates).length === 0 &&
-    state.deletedEventIds.length === 0
-  )
-}
-
-function buildSeedOperations(
-  customEvents: AgendaEvent[],
-  eventUpdates: Record<string, EventUpdate>,
-  deletedEventIds: string[],
-): SharedOperation[] {
-  return [
-    ...customEvents.map(event => ({
-      type: 'upsert_custom' as const,
-      id: event.id,
-      data: event,
-    })),
-    ...Object.entries(eventUpdates).map(([id, data]) => ({
-      type: 'upsert_update' as const,
-      id,
-      data,
-    })),
-    ...deletedEventIds.map(id => ({
-      type: 'set_deleted' as const,
-      id,
-      deleted: true,
-    })),
-  ]
-}
-
-function persistPendingOperations(operations: SharedOperation[]) {
-  localStorage.setItem(PENDING_OPERATIONS_STORAGE_KEY, JSON.stringify(operations))
+function clearLegacyLocalState() {
+  for (const key of LEGACY_STORAGE_KEYS) {
+    localStorage.removeItem(key)
+  }
 }
 
 export function useSharedCalendar() {
-  const [customEvents, setCustomEvents] = useState<AgendaEvent[]>(() =>
-    readStorage<AgendaEvent[]>(EVENTS_STORAGE_KEY, []),
-  )
-  const [eventUpdates, setEventUpdates] = useState<Record<string, EventUpdate>>(() =>
-    readStorage<Record<string, EventUpdate>>(UPDATES_STORAGE_KEY, {}),
-  )
-  const [deletedEventIds, setDeletedEventIds] = useState<string[]>(() =>
-    readStorage<string[]>(DELETED_STORAGE_KEY, []),
-  )
+  const [customEvents, setCustomEvents] = useState<AgendaEvent[]>([])
+  const [eventUpdates, setEventUpdates] = useState<Record<string, EventUpdate>>({})
+  const [deletedEventIds, setDeletedEventIds] = useState<string[]>([])
   const [syncStatus, setSyncStatus] = useState<SharedSyncStatus>('connecting')
 
-  const customEventsRef = useRef(customEvents)
-  const eventUpdatesRef = useRef(eventUpdates)
-  const deletedEventIdsRef = useRef(deletedEventIds)
   const revisionRef = useRef(-1)
-  const pendingOperationsRef = useRef<SharedOperation[]>(
-    readStorage<SharedOperation[]>(PENDING_OPERATIONS_STORAGE_KEY, []),
-  )
-  const processingRef = useRef(false)
-  const retryTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    customEventsRef.current = customEvents
-    localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(customEvents))
-  }, [customEvents])
-
-  useEffect(() => {
-    eventUpdatesRef.current = eventUpdates
-    localStorage.setItem(UPDATES_STORAGE_KEY, JSON.stringify(eventUpdates))
-  }, [eventUpdates])
-
-  useEffect(() => {
-    deletedEventIdsRef.current = deletedEventIds
-    localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(deletedEventIds))
-  }, [deletedEventIds])
+  const commitInFlightRef = useRef(false)
+  const commitTailRef = useRef<Promise<void>>(Promise.resolve())
 
   const applyRemoteState = useCallback((state: SharedCalendarState) => {
+    if (state.revision < revisionRef.current) return
     revisionRef.current = state.revision
     setCustomEvents(state.customEvents)
     setEventUpdates(state.eventUpdates)
     setDeletedEventIds(state.deletedEventIds)
   }, [])
 
-  const flushOperations = useCallback(async () => {
-    if (processingRef.current || pendingOperationsRef.current.length === 0) return
+  const commitSharedOperations = useCallback((operations: SharedOperation[]) => {
+    if (operations.length === 0) return Promise.resolve()
 
-    processingRef.current = true
-    setSyncStatus('syncing')
+    const commit = async () => {
+      commitInFlightRef.current = true
+      setSyncStatus('syncing')
 
-    try {
-      let latestState: SharedCalendarState | null = null
-      while (pendingOperationsRef.current.length > 0) {
-        const batch = pendingOperationsRef.current.slice(0, MAX_OPERATIONS_PER_REQUEST)
-        latestState = await postOperations(batch)
-        pendingOperationsRef.current.splice(0, batch.length)
-        persistPendingOperations(pendingOperationsRef.current)
-        revisionRef.current = latestState.revision
-      }
-
-      if (latestState) applyRemoteState(latestState)
-      setSyncStatus('online')
-    } catch (error) {
-      console.warn('FinanceFlow sync failed', error)
-      setSyncStatus('offline')
-      if (retryTimerRef.current === null) {
-        retryTimerRef.current = window.setTimeout(() => {
-          retryTimerRef.current = null
-          void flushOperations()
-        }, RETRY_INTERVAL_MS)
-      }
-    } finally {
-      processingRef.current = false
-      if (pendingOperationsRef.current.length > 0 && retryTimerRef.current === null) {
-        window.queueMicrotask(() => void flushOperations())
+      try {
+        let latestState: SharedCalendarState | null = null
+        for (let index = 0; index < operations.length; index += MAX_OPERATIONS_PER_REQUEST) {
+          latestState = await postOperations(
+            operations.slice(index, index + MAX_OPERATIONS_PER_REQUEST),
+          )
+        }
+        if (latestState) applyRemoteState(latestState)
+        setSyncStatus('online')
+      } catch (error) {
+        console.warn('FinanceFlow shared save failed', error)
+        setSyncStatus('offline')
+        throw error
+      } finally {
+        commitInFlightRef.current = false
       }
     }
-  }, [applyRemoteState])
 
-  const queueSharedOperations = useCallback((operations: SharedOperation[]) => {
-    if (operations.length === 0) return
-    pendingOperationsRef.current.push(...operations)
-    persistPendingOperations(pendingOperationsRef.current)
-    void flushOperations()
-  }, [flushOperations])
+    const queuedCommit = commitTailRef.current.then(commit, commit)
+    commitTailRef.current = queuedCommit.catch(() => undefined)
+    return queuedCommit
+  }, [applyRemoteState])
 
   useEffect(() => {
     let cancelled = false
@@ -224,40 +148,20 @@ export function useSharedCalendar() {
     const bootstrap = async () => {
       setSyncStatus('connecting')
       try {
-        let remoteState = await fetchSharedState(controller.signal)
+        const remoteState = await fetchSharedState(controller.signal)
         if (cancelled) return
-
-        if (isRemoteStateEmpty(remoteState)) {
-          const seedOperations = buildSeedOperations(
-            customEventsRef.current,
-            eventUpdatesRef.current,
-            deletedEventIdsRef.current,
-          )
-          for (let index = 0; index < seedOperations.length; index += MAX_OPERATIONS_PER_REQUEST) {
-            remoteState = await postOperations(
-              seedOperations.slice(index, index + MAX_OPERATIONS_PER_REQUEST),
-            )
-          }
-        }
-
-        if (cancelled) return
-        if (pendingOperationsRef.current.length === 0) {
-          applyRemoteState(remoteState)
-        } else {
-          revisionRef.current = remoteState.revision
-        }
+        applyRemoteState(remoteState)
+        clearLegacyLocalState()
         setSyncStatus('online')
-        void flushOperations()
       } catch (error) {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted || cancelled) return
         console.warn('FinanceFlow bootstrap sync failed', error)
         setSyncStatus('offline')
-        void flushOperations()
       }
     }
 
     const poll = async () => {
-      if (processingRef.current || pendingOperationsRef.current.length > 0) return
+      if (commitInFlightRef.current) return
 
       try {
         const remoteState = await fetchSharedState()
@@ -280,21 +184,14 @@ export function useSharedCalendar() {
       cancelled = true
       controller.abort()
       window.clearInterval(pollTimer)
-      if (retryTimerRef.current !== null) {
-        window.clearTimeout(retryTimerRef.current)
-        retryTimerRef.current = null
-      }
     }
-  }, [applyRemoteState, flushOperations])
+  }, [applyRemoteState])
 
   return {
     customEvents,
     eventUpdates,
     deletedEventIds,
-    setCustomEvents,
-    setEventUpdates,
-    setDeletedEventIds,
-    queueSharedOperations,
+    commitSharedOperations,
     syncStatus,
   }
 }
